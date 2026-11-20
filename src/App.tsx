@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import HomePage from './pages/homepage/HomePage'
 import LoginPage from './pages/auth/LoginPage'
 import BookAppointment from './pages/appointment/BookAppointment'
+import AppointmentConfirmation from './pages/appointment/AppointmentConfirmation'
 import Dashboard from './pages/admin/Dashboard'
 import Booking from "./pages/admin/Booking"
 import Calendar from './pages/admin/Calendar'
@@ -17,6 +18,7 @@ export default function App() {
       <Route path="/portfolio" element={<PortfolioHome />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/book-appointments" element={<BookAppointment />} />
+      <Route path="/appointment-confirmation" element={<AppointmentConfirmation />} />
       <Route path="/contact" element={<ContactUs />} />
 
       //Adminroutes

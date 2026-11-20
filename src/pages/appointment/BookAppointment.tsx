@@ -73,8 +73,6 @@ const getLocalDateString = (date: Date = new Date()): string => {
 export default function BookAppointment() {
    const { compactPackages, morePackages, featuredPackage } = usePackages()
    const { submitAppointment, isSubmitting, error, setError } = useCreateAppointment()
-   const [successMessage, setSuccessMessage] = useState<string | null>(null)
-
    const navigate = useNavigate()
    const location = useLocation()
 
@@ -157,10 +155,9 @@ export default function BookAppointment() {
    }
 
 
-   // Auto-dismiss for error and success alerts
+   // Auto-dismiss for error alerts
    useEffect(() => {
       let errorTimeout: ReturnType<typeof setTimeout> | null = null
-      let successTimeout: ReturnType<typeof setTimeout> | null = null
 
       if (error) {
          errorTimeout = setTimeout(() => {
@@ -168,17 +165,10 @@ export default function BookAppointment() {
          }, 5000) // Auto-dismiss after 5 seconds
       }
 
-      if (successMessage) {
-         successTimeout = setTimeout(() => {
-            setSuccessMessage(null)
-         }, 5000) // Auto-dismiss after 5 seconds
-      }
-
       return () => {
          if (errorTimeout) clearTimeout(errorTimeout)
-         if (successTimeout) clearTimeout(successTimeout)
       }
-   }, [error, successMessage, setError])
+   }, [error, setError])
 
 
 
@@ -224,7 +214,6 @@ export default function BookAppointment() {
 
    async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
       event.preventDefault()
-      setSuccessMessage(null)
 
       const validationError = validateForm(formData)
       if (validationError) {
@@ -234,19 +223,9 @@ export default function BookAppointment() {
 
       const result = await submitAppointment(formData)
       if (result) {
-         setSuccessMessage('Appointment created successfully.')
-         setFormData({
-            fullName: '',
-            contactNumber: '',
-            email: '',
-            bookingType: 'Online Booking',
-            serviceType: 'Studio Shoot',
-            packageIDs: [],
-            preferredDate: '',
-            preferredTime: '',
+         navigate('/appointment-confirmation', {
+            state: { appointment: result },
          })
-
-         navigate('/') // Redirect to home page after successful submission
       }
    }
 
@@ -276,22 +255,6 @@ export default function BookAppointment() {
                      )}
                   </div>
 
-                  {/* Success Alert */}
-                  <div
-                     className={cn(
-                        "transition-all duration-500 ease-in-out transform",
-                        successMessage
-                           ? "opacity-100 translate-y-0"
-                           : "opacity-0 -translate-y-4 pointer-events-none"
-                     )}
-                  >
-                     {successMessage && (
-                        <Alert className="bg-emerald-50 border-emerald-200 text-emerald-800 shadow-lg">
-                           <AlertTitle>Success</AlertTitle>
-                           <AlertDescription>{successMessage}</AlertDescription>
-                        </Alert>
-                     )}
-                  </div>
                </div>
             </div>
 

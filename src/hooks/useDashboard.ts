@@ -11,6 +11,7 @@ import type { LifetimeSalesDto } from "@/types/sales/LifetimeSalesDto";
 import type { GetAppointmentResponseDto } from "@/types/appointments/GetAppointmentResponseDto";
 import { formatShortDate } from "@/lib/salesFormatters";
 import type { GetPackageDto } from "@/types/packages/GetPackageDto";
+import { normalizeStatus } from "@/lib/bookingStatus";
 
 const RECENT_BOOKINGS_LIMIT = 5;
 
@@ -147,8 +148,10 @@ export function useDashboard(): UseDashboardResult {
       );
 
       const dailySales = appointments
-         .filter((appointment) =>
-            isSameCalendarDay(appointment.preferredDate, now),
+         .filter(
+            (appointment) =>
+               isSameCalendarDay(appointment.preferredDate, now) &&
+               normalizeStatus(appointment.status) === "confirmed",
          )
          .reduce((sum, appointment) => sum + appointment.totalPrice, 0);
 

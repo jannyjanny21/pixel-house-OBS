@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loginUser } from "@/services/auth.service";
 import type { LogInUserDto } from "@/types/auth/LogInUserDto";
+import { clearAuthToken } from "@/services/api";
 
 /**
  * Centralized localStorage keys for auth data.
@@ -78,6 +79,10 @@ export function useAuth() {
       localStorage.removeItem(AUTH_STORAGE_KEYS.refreshToken);
       localStorage.removeItem(AUTH_STORAGE_KEYS.tokenExpiresAt);
       localStorage.removeItem(AUTH_STORAGE_KEYS.user);
+
+      // Also remove the token used by the Axios API client.
+      clearAuthToken();
+
       sessionStorage.clear();
    }, []);
 
