@@ -5,6 +5,7 @@ import {
    ArrowUp,
    ArrowUpDown,
    Check,
+   Download,
    Loader2,
    Mail,
    Pencil,
@@ -54,6 +55,7 @@ import type { UpdateAppointmentDto } from "@/types/appointments/UpdateAppointmen
 import { formatCurrency, formatShortDate } from "@/lib/salesFormatters"
 import { getStatusMeta, normalizeStatus } from "@/lib/bookingStatus"
 import { getApiErrorMessage } from "@/lib/apiError"
+import { downloadBookingsCsv } from "@/lib/exportBookingsCsv"
 
 const ITEMS_PER_PAGE = 8;
 
@@ -444,6 +446,22 @@ export default function Booking() {
       setRefreshToken((current) => current + 1);
    }
 
+   // FEATURE 5: export exactly what the table shows (search, status tab and sort),
+   // across all pages, not only the current page
+   function handleExportCsv() {
+      if (sortedAppointments.length === 0) return;
+
+      downloadBookingsCsv(
+         sortedAppointments,
+         statusFilter === "all" ? undefined : statusFilter,
+      );
+
+      setMessage({
+         type: "success",
+         text: `Exported ${sortedAppointments.length} ${sortedAppointments.length === 1 ? "booking" : "bookings"} to CSV.`,
+      });
+   }
+
    // FIX (Bug 3): the Refresh button clears old alerts; actions keep theirs
    function handleManualRefresh() {
       setMessage(null);
@@ -598,19 +616,37 @@ export default function Booking() {
                   </p>
                </div>
 
-               <Button
-                  variant="outline"
-                  className="rounded-full border-slate-200 bg-white"
-                  onClick={handleManualRefresh}
-                  disabled={isLoading || isRefreshing}
-               >
-                  {isRefreshing ? (
-                     <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                     <RefreshCw className="h-4 w-4" />
-                  )}
-                  Refresh
-               </Button>
+               <div className="flex flex-wrap items-center gap-2">
+                  {/* FEATURE 5: download the current list as a CSV file */}
+                  <Button
+                     variant="outline"
+                     className="rounded-full border-slate-200 bg-white"
+                     onClick={handleExportCsv}
+                     disabled={isLoading || sortedAppointments.length === 0}
+                     title={
+                        hasActiveFilters
+                           ? "Exports only the bookings matching your search and filter"
+                           : "Exports all bookings"
+                     }
+                  >
+                     <Download className="h-4 w-4" />
+                     Export CSV
+                  </Button>
+
+                  <Button
+                     variant="outline"
+                     className="rounded-full border-slate-200 bg-white"
+                     onClick={handleManualRefresh}
+                     disabled={isLoading || isRefreshing}
+                  >
+                     {isRefreshing ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                     ) : (
+                        <RefreshCw className="h-4 w-4" />
+                     )}
+                     Refresh
+                  </Button>
+               </div>
             </div>
 
             {error && (
