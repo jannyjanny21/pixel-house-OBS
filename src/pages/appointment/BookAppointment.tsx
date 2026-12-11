@@ -27,6 +27,7 @@ import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useCreateAppointment } from '@/hooks/useCreateAppointment'
 import { formatPrice } from '@/lib/packageFormatters'
+import { getBookedSlots } from '@/services/appointments.service'
 
 
 
@@ -136,6 +137,49 @@ export default function BookAppointment() {
       }
    }, [availableTimes, formData.preferredTime])
 
+   // FEATURE 3: times already booked on the selected date
+   const [bookedTimes, setBookedTimes] = useState<string[]>([])
+   const [isLoadingSlots, setIsLoadingSlots] = useState(false)
+   const [slotsRefreshKey, setSlotsRefreshKey] = useState(0)
+
+   useEffect(() => {
+      if (!formData.preferredDate) {
+         setBookedTimes([])
+         return
+      }
+
+      let isCancelled = false
+      setIsLoadingSlots(true)
+
+      getBookedSlots(formData.preferredDate)
+         .then((times) => {
+            if (!isCancelled) setBookedTimes(times)
+         })
+         .catch(() => {
+            // If the check fails, leave every time selectable; the API still blocks duplicates
+            if (!isCancelled) setBookedTimes([])
+         })
+         .finally(() => {
+            if (!isCancelled) setIsLoadingSlots(false)
+         })
+
+      return () => {
+         isCancelled = true
+      }
+   }, [formData.preferredDate, slotsRefreshKey])
+
+   // FEATURE 3: clear the chosen time if it turns out to be booked
+   useEffect(() => {
+      if (formData.preferredTime && bookedTimes.includes(formData.preferredTime)) {
+         setFormData((current) => ({ ...current, preferredTime: '' }))
+      }
+   }, [bookedTimes, formData.preferredTime])
+
+   const allTimesBooked =
+      formData.preferredDate !== '' &&
+      availableTimes.length > 0 &&
+      availableTimes.every((time) => bookedTimes.includes(time))
+
 
    const [packageOpen, setPackageOpen] = useState(false)
    const selectedPackages = allPackages.filter((pkg) =>
@@ -233,6 +277,9 @@ export default function BookAppointment() {
          navigate('/appointment-confirmation', {
             state: { appointment: result },
          })
+      } else {
+         // FEATURE 3: someone may have just taken this slot; reload the booked times
+         setSlotsRefreshKey((key) => key + 1)
       }
    }
 
@@ -560,13 +607,24 @@ export default function BookAppointment() {
                                     }
                                     className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
                                  >
-                                    <option value="">Select a preferred time...</option>
-                                    {availableTimes.map((time) => (
-                                       <option key={time} value={time}>
-                                          {formatTimeForDisplay(time)}
-                                       </option>
-                                    ))}
+                                    <option value="">
+                                       {isLoadingSlots ? 'Checking available times...' : 'Select a preferred time...'}
+                                    </option>
+                                    {availableTimes.map((time) => {
+                                       // FEATURE 3: booked times are greyed out and can't be picked
+                                       const isBooked = bookedTimes.includes(time)
+                                       return (
+                                          <option key={time} value={time} disabled={isBooked}>
+                                             {formatTimeForDisplay(time)}{isBooked ? ' (Booked)' : ''}
+                                          </option>
+                                       )
+                                    })}
                                  </select>
+                                 {allTimesBooked && (
+                                    <p className="text-xs font-medium text-red-500">
+                                       All times on this date are booked. Please choose another date.
+                                    </p>
+                                 )}
                               </div>
                            </div>
                         </section>

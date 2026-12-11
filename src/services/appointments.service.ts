@@ -14,6 +14,14 @@ export async function createAppointment(
    return response.data;
 }
 
+// FEATURE 3: times already taken on a date, e.g. ["10:00", "14:00"] (public endpoint)
+export async function getBookedSlots(date: string): Promise<string[]> {
+   const response = await api.get<string[]>("/appointments/booked-slots", {
+      params: { date },
+   });
+   return response.data;
+}
+
 export async function getTotalSales(): Promise<number> {
    const response = await api.get<number>("/appointments/total-sales");
    return response.data;

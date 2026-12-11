@@ -15,6 +15,7 @@ import { getAllPackages } from "@/services/packages.service";
 import type { GetAppointmentResponseDto } from "@/types/appointments/GetAppointmentResponseDto";
 import type { UpdateAppointmentDto } from "@/types/appointments/UpdateAppointmentDto";
 import type { GetPackageDto } from "@/types/packages/GetPackageDto";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 type AppointmentFormDialogProps = {
    open: boolean;
@@ -239,9 +240,10 @@ export default function AppointmentFormDialog({
       try {
          await onSubmit(appointment.id, payload);
          onOpenChange(false);
-      } catch {
+      } catch (err) {
+         // FEATURE 3: show the API's reason, e.g. the time slot is already booked
          setSubmitError(
-            "Something went wrong while saving this booking. Please try again.",
+            getApiErrorMessage(err, "Something went wrong while saving this booking. Please try again."),
          );
       } finally {
          setIsSubmitting(false);

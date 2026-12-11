@@ -53,6 +53,7 @@ import type { GetAppointmentResponseDto } from "@/types/appointments/GetAppointm
 import type { UpdateAppointmentDto } from "@/types/appointments/UpdateAppointmentDto"
 import { formatCurrency, formatShortDate } from "@/lib/salesFormatters"
 import { getStatusMeta, normalizeStatus } from "@/lib/bookingStatus"
+import { getApiErrorMessage } from "@/lib/apiError"
 
 const ITEMS_PER_PAGE = 8;
 
@@ -500,8 +501,9 @@ export default function Booking() {
          });
 
          await refetch();
-      } catch {
-         setError("Unable to update this booking. Please try again.");
+      } catch (err) {
+         // FEATURE 3: show the API's reason, e.g. the time slot is already booked
+         setError(getApiErrorMessage(err, "Unable to update this booking. Please try again."));
       } finally {
          setBusyAppointmentId(null);
          setBusyAction(null);
