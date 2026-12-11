@@ -40,36 +40,37 @@ export default function HomePage() {
       <HomeLayout>
          <section
             id="home"
-            className="mt-10 mb-10 shadow-xl/5 relative mx-auto max-w-7xl overflow-hidden px-4 py-16 text-center sm:px-6 lg:px-8"
+            className="mt-4 mb-8 sm:mt-10 sm:mb-10 shadow-xl/5 relative mx-auto max-w-7xl overflow-hidden px-5 py-12 sm:py-16 text-center sm:px-6 lg:px-8"
          >
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(69,119,204,0.14),transparent_90%),radial-gradient(circle_at_75%_70%,rgba(255,107,45,0.14),transparent_90%)]" />
 
             <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center">
-               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-slate-500 shadow-sm">
-                  <Camera className="h-4 w-4" />
+               {/* MOBILE: tighter letter spacing on phones so the badge stays on one line */}
+               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 shadow-sm sm:px-4 sm:text-xs sm:tracking-[0.24em]">
+                  <Camera className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                   Pixel House - Self Shoot Studio
                </div>
 
-               <h1 className="text-4xl font-black tracking-tight text-[#1f3a60] sm:text-5xl">
+               <h1 className="text-[2rem] leading-tight font-black tracking-tight text-[#1f3a60] sm:text-5xl">
                   Capture Your Best Moments
                </h1>
 
-               <p className="mt-5 max-w-xl text-base leading-7 text-slate-500 sm:text-lg">
+               <p className="mt-4 max-w-xl text-[15px] leading-6 text-slate-500 sm:mt-5 sm:text-lg sm:leading-7">
                   Professional photography services tailored for every occasion. Create timeless memories with our expert team.
                </p>
 
                <div className="mt-8">
                   <Button
                      onClick={() => navigate('/portfolio')}
-                     className="h-14 rounded-full bg-[#ff6b2d] px-8 text-base font-bold text-white shadow-[0_12px_24px_rgba(255,107,45,0.35)] hover:bg-[#ff5a17]"
+                     className="h-12 rounded-full bg-[#ff6b2d] px-8 text-base font-bold text-white shadow-[0_12px_24px_rgba(255,107,45,0.35)] hover:bg-[#ff5a17] sm:h-14"
                   >
                      View Portfolio
                   </Button>
                </div>
 
-               <div className="mt-12 flex items-center gap-8 sm:gap-12">
+               <div className="mt-10 flex items-center gap-5 sm:mt-12 sm:gap-12">
                   {stats.map((stat, index) => (
-                     <div key={stat.label} className="flex items-center gap-8 sm:gap-12">
+                     <div key={stat.label} className="flex items-center gap-5 sm:gap-12">
                         <div className="text-center">
                            <div className="text-2xl font-black tracking-tight text-[#1f3a60]">
                               {stat.value}
@@ -89,7 +90,7 @@ export default function HomePage() {
 
          <section id="packages" className="mx-auto max-w-7xl px-4 pb-16 pt-4 sm:px-6 lg:px-8">
             <div className="text-center">
-               <h2 className="text-3xl font-black tracking-tight text-[#1f3a60] sm:text-4xl">
+               <h2 className="text-[1.75rem] leading-tight font-black tracking-tight text-[#1f3a60] sm:text-4xl">
                   Choose Your Session
                </h2>
                <p className="mt-3 text-sm text-slate-500 sm:text-base">
@@ -123,7 +124,7 @@ export default function HomePage() {
                   <div className="mt-10 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
                      {featuredPackage && (
                         <Card className="flex rounded-[24px] border-0 bg-[#304866] text-white shadow-[0_18px_40px_rgba(15,23,42,0.18)]">
-                           <CardContent className="flex h-full w-full flex-col justify-between p-8">
+                           <CardContent className="flex h-full w-full flex-col justify-between p-6 sm:p-8">
                               <div>
                                  <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1 text-xs font-bold tracking-[0.2em] text-slate-100">
                                     <Sparkles className="h-3.5 w-3.5" />
@@ -138,7 +139,7 @@ export default function HomePage() {
 
                                  <div className="mt-4 flex items-baseline gap-2">
                                     <span className="text-sm font-semibold text-slate-300">₱</span>
-                                    <span className="text-5xl font-black tracking-tight text-white">
+                                    <span className="text-4xl font-black tracking-tight text-white sm:text-5xl">
                                        {formatPrice(featuredPackage.price)}
                                     </span>
                                  </div>
@@ -182,7 +183,7 @@ export default function HomePage() {
                               key={pkg.id}
                               className="flex flex-1 rounded-[24px] border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
                            >
-                              <CardContent className="flex h-full w-full flex-col justify-between p-6">
+                              <CardContent className="flex h-full w-full flex-col justify-between p-5 sm:p-6">
                                  <div>
                                     <div className="flex items-center justify-between">
                                        <span className="rounded-full border border-[#c9dafd] bg-[#f5f9ff] px-4 py-1 text-xs font-bold tracking-[0.2em] text-[#4577cc]">
@@ -247,7 +248,7 @@ export default function HomePage() {
                                        key={pkg.id}
                                        className="rounded-[24px] border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
                                     >
-                                       <CardContent className="flex h-full flex-col p-6">
+                                       <CardContent className="flex h-full flex-col p-5 sm:p-6">
                                           <div className="flex justify-center">
                                              <span className="rounded-full border border-[#c9dafd] bg-[#f5f9ff] px-4 py-1 text-xs font-bold tracking-[0.2em] text-[#4577cc]">
                                                 {pkg.type}
@@ -256,7 +257,7 @@ export default function HomePage() {
 
                                           <div className="mt-6 text-center">
                                              <div className="text-sm font-semibold text-slate-500">₱</div>
-                                             <div className="text-5xl font-black tracking-tight text-slate-900">
+                                             <div className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">
                                                 {formatPrice(pkg.price)}
                                              </div>
                                              <p className="mt-4 text-sm text-slate-500">{pkg.description}</p>

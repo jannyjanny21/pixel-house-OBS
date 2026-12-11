@@ -155,7 +155,8 @@ function AdminLayoutContent({ children }: ALProps) {
             </header>
 
             {/* Page Content */}
-            <main className="flex-1 overflow-auto p-6">
+            {/* MOBILE: less padding on phones so content has room */}
+            <main className="flex-1 overflow-auto p-4 sm:p-6">
                {children}
             </main>
          </div>

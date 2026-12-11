@@ -46,3 +46,37 @@
 .fc-daygrid-event-harness {
    margin-top: 2px;
 }
+
+/* MOBILE: compact toolbar and readable list view on phones */
+@media (max-width: 767px) {
+   .fc .fc-toolbar.fc-header-toolbar,
+   .fc .fc-toolbar.fc-footer-toolbar {
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+   }
+
+   .fc .fc-toolbar.fc-footer-toolbar {
+      margin-top: 0.75rem;
+      margin-bottom: 0;
+   }
+
+   .fc .fc-toolbar-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+   }
+
+   .fc .fc-button {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+   }
+
+   .fc .fc-list-day-cushion {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.85rem;
+   }
+
+   .fc .fc-list-event td {
+      padding: 0.6rem 0.75rem;
+      font-size: 0.85rem;
+   }
+}

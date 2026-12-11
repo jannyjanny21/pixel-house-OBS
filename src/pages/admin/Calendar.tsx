@@ -22,8 +22,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { getAppointments } from "@/services/appointments.service";
 import type { GetAppointmentResponseDto } from "@/types/appointments/GetAppointmentResponseDto";
 import "@/styles/calendar.css"; // Import the CSS file for FullCalendar
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 export default function Calendar() {
+   // MOBILE: phones get the List view and a compact toolbar
+   const isMobile = useMediaQuery("(max-width: 767px)");
+
    const [appointments, setAppointments] = useState<
       GetAppointmentResponseDto[]
    >([]);
@@ -88,21 +92,28 @@ export default function Calendar() {
 
    return (
       <AdminLayout>
-         <Card className="border-0 shadow-md">
-            <CardContent className="p-6">
+         <Card className="border-0 py-0 shadow-md">
+            <CardContent className="p-3 sm:p-6">
                <FullCalendar
+                  // remount when switching between phone and desktop so the starting view updates
+                  key={isMobile ? "mobile" : "desktop"}
                   plugins={[
                      dayGridPlugin,
                      timeGridPlugin,
                      interactionPlugin,
                      listPlugin,
                   ]}
-                  initialView="dayGridMonth"
-                  headerToolbar={{
-                     left: "prev,next today",
-                     center: "title",
-                     right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth",
-                  }}
+                  initialView={isMobile ? "listMonth" : "dayGridMonth"}
+                  headerToolbar={
+                     isMobile
+                        ? { left: "prev,next", center: "title", right: "today" }
+                        : {
+                             left: "prev,next today",
+                             center: "title",
+                             right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth",
+                          }
+                  }
+                  footerToolbar={isMobile ? { center: "listMonth,dayGridMonth" } : false}
                   buttonText={{
                      today: "Today",
                      month: "Month",
@@ -110,7 +121,7 @@ export default function Calendar() {
                      day: "Day",
                      list: "List",
                   }}
-                  height="80vh"
+                  height={isMobile ? "auto" : "80vh"}
                   events={events}
                   dayMaxEvents
                   eventContent={(info) => {

@@ -598,6 +598,76 @@ export default function Booking() {
       await refetch();
    }
 
+   // MOBILE: one set of action buttons, shared by the desktop table and the phone cards
+   function renderActions(
+      appointment: GetAppointmentResponseDto,
+      size: "icon-sm" | "icon-lg",
+   ) {
+      const isBusy = busyAppointmentId === appointment.id && busyAction !== null;
+
+      return (
+         <div className="flex items-center justify-end gap-2">
+            <Button
+               variant="outline"
+               size={size}
+               className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+               onClick={() => handleStatusUpdate(appointment.id, "confirm")}
+               disabled={isBusy}
+               title="Confirm booking"
+            >
+               {busyAppointmentId === appointment.id &&
+                  busyAction === "confirm" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+               ) : (
+                  <Check className="h-4 w-4" />
+               )}
+            </Button>
+
+            <Button
+               variant="outline"
+               size={size}
+               className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+               onClick={() => handleStatusUpdate(appointment.id, "reject")}
+               disabled={isBusy}
+               title="Reject booking"
+            >
+               {busyAppointmentId === appointment.id &&
+                  busyAction === "reject" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+               ) : (
+                  <X className="h-4 w-4" />
+               )}
+            </Button>
+
+            <Button
+               variant="outline"
+               size={size}
+               className="border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+               onClick={() => openEditDialog(appointment)}
+               disabled={isBusy}
+               title="Edit booking"
+            >
+               <Pencil className="h-4 w-4" />
+            </Button>
+
+            <Button
+               variant="outline"
+               size={size}
+               className="border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+               onClick={() => openDeleteDialog(appointment.id)}
+               disabled={isBusy}
+               title="Delete booking"
+            >
+               {busyAppointmentId === appointment.id && busyAction === "delete" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+               ) : (
+                  <Trash2 className="h-4 w-4" />
+               )}
+            </Button>
+         </div>
+      );
+   }
+
    const bookingTypeStyles: Record<string, string> = {
       "Walk-In": "bg-orange-100 text-amber-800",
       "Online Booking": "bg-cyan-100 text-cyan-800",
@@ -608,7 +678,7 @@ export default function Booking() {
          <div className="space-y-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                <div>
-                  <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900">
+                  <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
                      Bookings Management
                   </h1>
                   <p className="mt-2 max-w-2xl text-sm text-slate-500">
@@ -674,41 +744,42 @@ export default function Booking() {
                </Alert>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <p className="text-sm font-medium text-slate-500">Total Bookings</p>
-                  <p className="mt-3 text-3xl font-bold text-slate-900">
+            {/* MOBILE: two summary cards per row on phones */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+               <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
+                  <p className="text-xs sm:text-sm font-medium text-slate-500">Total Bookings</p>
+                  <p className="mt-1 sm:mt-3 text-2xl sm:text-3xl font-bold text-slate-900">
                      {counts.total}
                   </p>
                </div>
 
-               <div className="rounded-2xl border border-amber-100 bg-amber-50 p-5 shadow-sm">
-                  <p className="text-sm font-medium text-amber-700">Pending</p>
-                  <p className="mt-3 text-3xl font-bold text-amber-700">
+               <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4 sm:p-5 shadow-sm">
+                  <p className="text-xs sm:text-sm font-medium text-amber-700">Pending</p>
+                  <p className="mt-1 sm:mt-3 text-2xl sm:text-3xl font-bold text-amber-700">
                      {counts.pending}
                   </p>
                </div>
 
-               <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-5 shadow-sm">
-                  <p className="text-sm font-medium text-emerald-700">Confirmed</p>
-                  <p className="mt-3 text-3xl font-bold text-emerald-700">
+               <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 sm:p-5 shadow-sm">
+                  <p className="text-xs sm:text-sm font-medium text-emerald-700">Confirmed</p>
+                  <p className="mt-1 sm:mt-3 text-2xl sm:text-3xl font-bold text-emerald-700">
                      {counts.confirmed}
                   </p>
                </div>
 
-               <div className="rounded-2xl border border-rose-100 bg-rose-50 p-5 shadow-sm">
-                  <p className="text-sm font-medium text-rose-700">Rejected</p>
-                  <p className="mt-3 text-3xl font-bold text-rose-700">
+               <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 sm:p-5 shadow-sm">
+                  <p className="text-xs sm:text-sm font-medium text-rose-700">Rejected</p>
+                  <p className="mt-1 sm:mt-3 text-2xl sm:text-3xl font-bold text-rose-700">
                      {counts.rejected}
                   </p>
                </div>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-               <div className="border-b border-slate-200 px-6 py-4">
+               <div className="border-b border-slate-200 px-4 py-4 sm:px-6">
                   <div className="flex items-center justify-between gap-4">
                      <div>
-                        <h2 className="text-xl font-semibold text-slate-900">
+                        <h2 className="text-lg sm:text-xl font-semibold text-slate-900">
                            Bookings Table
                         </h2>
                         <p className="mt-1 text-sm text-slate-500">
@@ -739,7 +810,7 @@ export default function Booking() {
                            type="search"
                            value={searchTerm}
                            onChange={(event) => handleSearchChange(event.target.value)}
-                           placeholder="Search name, email, phone or ID..."
+                           placeholder="Name, email, phone or ID"
                            className="pl-9"
                            aria-label="Search bookings"
                         />
@@ -795,7 +866,87 @@ export default function Booking() {
                      )}
                   </div>
                ) : (
-                  <div className="overflow-x-auto">
+                  <div>
+                     {/* MOBILE: bookings as cards on phones; the table below shows from md (768px) up */}
+                     <ul className="divide-y divide-slate-100 md:hidden">
+                        {pageAppointments.map((appointment) => {
+                           const statusMeta = getStatusMeta(appointment.status);
+
+                           return (
+                              <li key={appointment.id} className="space-y-3 px-4 py-4">
+                                 <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                       <div className="flex flex-wrap items-center gap-2">
+                                          <span className="text-xs font-semibold text-slate-400">
+                                             #{appointment.id}
+                                          </span>
+                                          <span
+                                             className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${bookingTypeStyles[appointment.bookingType] ?? "bg-gray-100 text-gray-800"}`}
+                                          >
+                                             {appointment.bookingType}
+                                          </span>
+                                       </div>
+                                       <p className="mt-1 font-semibold text-slate-900 break-words">
+                                          {appointment.fullName}
+                                       </p>
+                                    </div>
+                                    <Badge variant="outline" className={`shrink-0 ${statusMeta.className}`}>
+                                       {statusMeta.label}
+                                    </Badge>
+                                 </div>
+
+                                 <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                                    <div>
+                                       <p className="text-xs text-slate-400">Date &amp; time</p>
+                                       <p className="font-medium text-slate-800">
+                                          {formatShortDate(new Date(appointment.preferredDate))}
+                                       </p>
+                                       <p className="text-slate-500">{formatDisplayTime(appointment.preferredTime)}</p>
+                                    </div>
+                                    <div className="text-right">
+                                       <p className="text-xs text-slate-400">Amount</p>
+                                       <p className="font-bold text-slate-900">{formatCurrency(appointment.totalPrice)}</p>
+                                       <p className="text-slate-500">{appointment.serviceType || "Studio"}</p>
+                                    </div>
+                                 </div>
+
+                                 <div className="flex flex-wrap gap-1.5">
+                                    {appointment.packages.length > 0 ? (
+                                       appointment.packages.map((pkg, index) => (
+                                          <span
+                                             key={index}
+                                             className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700"
+                                          >
+                                             {pkg.type}
+                                          </span>
+                                       ))
+                                    ) : (
+                                       <span className="text-sm text-slate-400">No package</span>
+                                    )}
+                                 </div>
+
+                                 <div className="space-y-1 text-sm text-slate-600">
+                                    <a href={`tel:${appointment.contactNumber}`} className="flex items-center gap-2 hover:text-slate-900">
+                                       <Phone className="h-4 w-4 shrink-0 text-slate-400" />
+                                       {appointment.contactNumber}
+                                    </a>
+                                    {appointment.email && (
+                                       <a href={`mailto:${appointment.email}`} className="flex items-center gap-2 break-all hover:text-slate-900">
+                                          <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+                                          {appointment.email}
+                                       </a>
+                                    )}
+                                 </div>
+
+                                 <div className="flex justify-end border-t border-slate-100 pt-3">
+                                    {renderActions(appointment, "icon-lg")}
+                                 </div>
+                              </li>
+                           );
+                        })}
+                     </ul>
+
+                     <div className="hidden overflow-x-auto md:block">
                      <table className="min-w-full text-left">
                         <thead className="bg-slate-50 text-sm text-slate-600">
                            <tr className="border-b border-slate-200">
@@ -858,8 +1009,6 @@ export default function Booking() {
                         <tbody className="divide-y divide-slate-100">
                            {pageAppointments.map((appointment) => {
                               const statusMeta = getStatusMeta(appointment.status);
-                              const isBusy =
-                                 busyAppointmentId === appointment.id && busyAction !== null;
 
                               return (
                                  <tr
@@ -949,71 +1098,14 @@ export default function Booking() {
                                     </td>
 
                                     <td className="px-6 py-4">
-                                       <div className="flex items-center justify-end gap-2">
-                                          <Button
-                                             variant="outline"
-                                             size="icon-sm"
-                                             className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                             onClick={() => handleStatusUpdate(appointment.id, "confirm")}
-                                             disabled={isBusy}
-                                             title="Confirm booking"
-                                          >
-                                             {busyAppointmentId === appointment.id &&
-                                                busyAction === "confirm" ? (
-                                                <Loader2 className="h-4 w-4 animate-spin" />
-                                             ) : (
-                                                <Check className="h-4 w-4" />
-                                             )}
-                                          </Button>
-
-                                          <Button
-                                             variant="outline"
-                                             size="icon-sm"
-                                             className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
-                                             onClick={() => handleStatusUpdate(appointment.id, "reject")}
-                                             disabled={isBusy}
-                                             title="Reject booking"
-                                          >
-                                             {busyAppointmentId === appointment.id &&
-                                                busyAction === "reject" ? (
-                                                <Loader2 className="h-4 w-4 animate-spin" />
-                                             ) : (
-                                                <X className="h-4 w-4" />
-                                             )}
-                                          </Button>
-
-                                          <Button
-                                             variant="outline"
-                                             size="icon-sm"
-                                             className="border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                                             onClick={() => openEditDialog(appointment)}
-                                             disabled={isBusy}
-                                             title="Edit booking"
-                                          >
-                                             <Pencil className="h-4 w-4" />
-                                          </Button>
-
-                                          <Button
-                                             variant="outline"
-                                             size="icon-sm"
-                                             className="border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                                             onClick={() => openDeleteDialog(appointment.id)}
-                                             disabled={isBusy}
-                                             title="Delete booking"
-                                          >
-                                             {busyAppointmentId === appointment.id && busyAction === "delete" ? (
-                                                <Loader2 className="h-4 w-4 animate-spin" />
-                                             ) : (
-                                                <Trash2 className="h-4 w-4" />
-                                             )}
-                                          </Button>
-                                       </div>
+                                       {renderActions(appointment, "icon-sm")}
                                     </td>
                                  </tr>
                               );
                            })}
                         </tbody>
                      </table>
+                     </div>
 
                      <AlertDialog
                         open={pendingDeleteId !== null}
@@ -1068,7 +1160,7 @@ export default function Booking() {
                )}
 
                {!isLoading && totalPages > 1 && (
-                  <div className="border-t border-slate-200 px-6 py-4">
+                  <div className="border-t border-slate-200 px-2 py-4 sm:px-6">
                      <Pagination>
                         <PaginationContent>
                            <PaginationItem>

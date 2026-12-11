@@ -71,12 +71,13 @@ export default function ManagePackages() {
 
    return (
       <AdminLayout>
-         <div className="mb-6 flex items-center justify-between">
+         {/* MOBILE: title and button stack on phones */}
+         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
                <h1 className="text-2xl font-bold text-slate-800">Manage Packages</h1>
                <p className="text-slate-500">Create, update, and manage your studio packages.</p>
             </div>
-            <Button onClick={openCreateForm} className="bg-[#ff6b2d] hover:bg-[#e85f27]">
+            <Button onClick={openCreateForm} className="w-full bg-[#ff6b2d] hover:bg-[#e85f27] sm:w-auto">
                <Plus className="mr-2 h-4 w-4" />
                Add Package
             </Button>

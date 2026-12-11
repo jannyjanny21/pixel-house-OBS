@@ -406,7 +406,7 @@ export default function BookAppointment() {
 
    return (
       <HomeLayout>
-         <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+         <section className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-10 lg:px-8">
 
             {/* Animated Alerts Container */}
             <div className="fixed top-[100px] left-0 right-0 z-[100] flex justify-center px-4 sm:px-6 lg:px-8 pointer-events-none">
@@ -433,27 +433,28 @@ export default function BookAppointment() {
             </div>
 
             {/* overflow-clip (not overflow-hidden) keeps the rounded corners without breaking the sticky left panel */}
-            <Card className="overflow-clip rounded-[24px] border-0 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.12)] ">
+            {/* MOBILE: py-0 gap-0 removes the Card default padding (the white strip above the navy panel) */}
+            <Card className="gap-0 overflow-clip rounded-[20px] border-0 bg-white py-0 shadow-[0_18px_50px_rgba(15,23,42,0.12)] sm:rounded-[24px]">
 
-               <div className="grid min-h-[760px] lg:grid-cols-[0.85fr_1.3fr] h-full">
-                  <div className="h-full bg-[#203b62] px-8 py-10 text-white sm:px-10">
+               <div className="grid h-full lg:min-h-[760px] lg:grid-cols-[0.85fr_1.3fr]">
+                  <div className="h-full bg-[#203b62] px-6 py-7 text-white sm:px-10 sm:py-10">
                      {/* UI ENHANCEMENT: stays in view while the (longer) form scrolls on desktop */}
                      <div className="lg:sticky lg:top-28">
                      <div>
                         <p className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-300">
                            Pixel House Studio
                         </p>
-                        <h2 className="mt-4 max-w-sm text-3xl font-black leading-tight">
+                        <h2 className="mt-3 max-w-sm text-2xl font-black leading-tight sm:mt-4 sm:text-3xl">
                            Let&apos;s capture your moments together.
                         </h2>
-                        <p className="mt-4 max-w-sm text-sm leading-6 text-slate-300">
+                        <p className="mt-3 max-w-sm text-sm leading-6 text-slate-300 sm:mt-4">
                            Fill out the form to secure your slot and choose the package
                            that fits your session best.
                         </p>
                      </div>
 
-                     {/* UI ENHANCEMENT: what happens after booking */}
-                     <ol className="mt-10 space-y-4 text-sm">
+                     {/* UI ENHANCEMENT: what happens after booking (desktop only, to keep phones short) */}
+                     <ol className="mt-10 hidden space-y-4 text-sm lg:block">
                         {[
                            ['Send your request', 'It takes about a minute.'],
                            ['We review it', 'The studio confirms your slot.'],
@@ -471,7 +472,7 @@ export default function BookAppointment() {
                         ))}
                      </ol>
 
-                     <div className="mt-10 space-y-4 text-sm font-medium text-slate-200">
+                     <div className="mt-10 hidden space-y-4 text-sm font-medium text-slate-200 lg:block">
                         <div className="flex items-center gap-3">
                            <CheckCircle2 className="h-4 w-4 text-orange-300" />
                            Professional Equipment
@@ -486,7 +487,7 @@ export default function BookAppointment() {
                         </div>
                      </div>
 
-                     <div className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-200">
+                     <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm text-slate-200 sm:p-4 lg:mt-10">
                         <div className="flex items-center gap-2 font-semibold">
                            <MapPin className="h-4 w-4 text-orange-300" />
                            Pixel House Studio
@@ -498,15 +499,15 @@ export default function BookAppointment() {
                      </div>
                   </div>
 
-                  <CardContent className="h-full bg-slate-50/60 px-5 py-8 sm:px-8 lg:px-10">
-                     <div className="mb-8">
-                        <h1 className="text-2xl font-black tracking-tight text-[#1f3a60]">Book a Session</h1>
+                  <CardContent className="h-full bg-slate-50/60 px-3 py-6 sm:px-8 sm:py-8 lg:px-10">
+                     <div className="mb-5 px-1 sm:mb-8 sm:px-0">
+                        <h1 className="text-xl font-black tracking-tight text-[#1f3a60] sm:text-2xl">Book a Session</h1>
                         <p className="mt-1 text-sm text-slate-500">
                            Fields marked <span className="text-[#ff6b2d]">*</span> are required.
                         </p>
                      </div>
 
-                     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+                     <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6" noValidate>
                         {submitMessage && (
                            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
                               {submitMessage}
@@ -514,7 +515,7 @@ export default function BookAppointment() {
                         )}
 
                         {/* ---------- STEP 1: CONTACT ---------- */}
-                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                            <StepHeader
                               step={1}
                               title="Your details"
@@ -574,7 +575,7 @@ export default function BookAppointment() {
                         </section>
 
                         {/* ---------- STEP 2: SESSION ---------- */}
-                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                            <StepHeader
                               step={2}
                               title="Your session"
@@ -656,7 +657,7 @@ export default function BookAppointment() {
                         </section>
 
                         {/* ---------- STEP 3: PACKAGES ---------- */}
-                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                            <StepHeader
                               step={3}
                               title="Choose your package"
@@ -785,7 +786,7 @@ export default function BookAppointment() {
                         </section>
 
                         {/* ---------- STEP 4: SCHEDULE ---------- */}
-                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                            <StepHeader
                               step={4}
                               title="Pick a date and time"
@@ -886,7 +887,7 @@ export default function BookAppointment() {
                         </section>
 
                         {/* ---------- SUMMARY + SUBMIT ---------- */}
-                        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
                            <div className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">
                               <span className="text-slate-500">
                                  {isScheduleDone
