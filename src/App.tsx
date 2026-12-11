@@ -10,6 +10,7 @@ import Packages from './pages/admin/Packages'
 import PortfolioHome from './pages/portfolio/PortfolioHome'
 import Portfolios from './pages/admin/Portfolios'
 import ContactUs from './pages/homepage/ContactUs'
+import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
   return (
@@ -21,12 +22,15 @@ export default function App() {
       <Route path="/appointment-confirmation" element={<AppointmentConfirmation />} />
       <Route path="/contact" element={<ContactUs />} />
 
-      //Adminroutes
+      {/* Admin routes */}
       <Route path="/admin/dashboard" element={<Dashboard />} />
       <Route path="/admin/bookings" element={<Booking />} />
       <Route path="/admin/calendar" element={<Calendar />} />
       <Route path="/admin/packages" element={<Packages />} />
       <Route path="/admin/manage-portfolio" element={<Portfolios />} />
+
+      {/* FIX (Bug 2): catch-all so unknown URLs show a 404 page instead of a blank screen */}
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }

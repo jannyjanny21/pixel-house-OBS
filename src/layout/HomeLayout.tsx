@@ -100,8 +100,9 @@ export default function HomeLayout({ children }: HomeLayoutProps) {
                         </a>
                      ))}
 
+                     {/* FIX (Bug 2): mobile Book Now only closed the menu; now it navigates */}
                      <Button
-                        onClick={() => setIsMenuOpen(false)}
+                        onClick={() => handleNavigate('/book-appointments')}
                         className="mt-2 w-full rounded-full bg-[#ff6b2d] font-semibold text-white hover:bg-[#ff5a17]"
                      >
                         Book Now
