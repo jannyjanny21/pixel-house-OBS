@@ -19,6 +19,7 @@ const navItems = [
    { label: 'Home', href: '/' },
    { label: 'Portfolio', href: '/portfolio' },
    { label: 'Contact Us', href: '/contact' },
+   { label: 'Check Booking', href: '/check-booking' }, // FEATURE 4
 ]
 
 export default function HomeLayout({ children }: HomeLayoutProps) {

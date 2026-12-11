@@ -20,6 +20,7 @@ const quickLinks: QuickLink[] = [
    { label: 'Book Now', href: '/book-appointments' }, // FIX (Bug 2): was '/book', which has no route
    { label: 'Portfolio', href: '/portfolio' },
    { label: 'Contact Us', href: '/contact' },
+   { label: 'Check Booking', href: '/check-booking' }, // FEATURE 4
 ]
 
 const socialLinks: SocialLink[] = [

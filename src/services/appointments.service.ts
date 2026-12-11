@@ -3,6 +3,8 @@ import type { CreateAppointmentDto } from "@/types/appointments/CreateAppointmen
 import type { GetAppointmentResponseDto } from "@/types/appointments/GetAppointmentResponseDto";
 import type { UpdateAppointmentDto } from "@/types/appointments/UpdateAppointmentDto";
 import type { UpdateAppointmentStatusDto } from "@/types/appointments/UpdateAppointmentStatusDto";
+import type { CheckBookingStatusDto } from "@/types/appointments/CheckBookingStatusDto";
+import type { BookingStatusResultDto } from "@/types/appointments/BookingStatusResultDto";
 
 export async function createAppointment(
    dto: CreateAppointmentDto,
@@ -19,6 +21,17 @@ export async function getBookedSlots(date: string): Promise<string[]> {
    const response = await api.get<string[]>("/appointments/booked-slots", {
       params: { date },
    });
+   return response.data;
+}
+
+// FEATURE 4: public status lookup by reference number + email
+export async function checkBookingStatus(
+   dto: CheckBookingStatusDto,
+): Promise<BookingStatusResultDto> {
+   const response = await api.post<BookingStatusResultDto>(
+      "/appointments/check-status",
+      dto,
+   );
    return response.data;
 }
 

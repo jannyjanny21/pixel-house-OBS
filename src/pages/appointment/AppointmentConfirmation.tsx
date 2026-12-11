@@ -67,13 +67,30 @@ export default function AppointmentConfirmation() {
                      </p>
                   </div>
 
-                  <Button
-                     type="button"
-                     className="h-12 w-full rounded-full bg-[#ff6b2d] font-bold text-white hover:bg-[#ff5a17]"
-                     onClick={() => navigate('/')}
-                  >
-                     Return to Home
-                  </Button>
+                  {/* FEATURE 4: tell the customer how to check their status later */}
+                  <div className="rounded-xl border border-[#ff6b2d]/30 bg-[#fff4ee] p-4 text-sm text-slate-700">
+                     Save your reference number <span className="font-bold">#{appointment.id}</span>.
+                     You can check your booking status anytime on the Check Booking page using this
+                     number and the email you entered.
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                     <Button
+                        type="button"
+                        variant="outline"
+                        className="h-12 w-full rounded-full border-[#ff6b2d] font-bold text-[#ff6b2d] hover:bg-[#ff6b2d] hover:text-white"
+                        onClick={() => navigate(`/check-booking?ref=${appointment.id}`)}
+                     >
+                        Check Booking Status
+                     </Button>
+                     <Button
+                        type="button"
+                        className="h-12 w-full rounded-full bg-[#ff6b2d] font-bold text-white hover:bg-[#ff5a17]"
+                        onClick={() => navigate('/')}
+                     >
+                        Return to Home
+                     </Button>
+                  </div>
                </CardContent>
             </Card>
          </section>

@@ -10,6 +10,7 @@ import Packages from './pages/admin/Packages'
 import PortfolioHome from './pages/portfolio/PortfolioHome'
 import Portfolios from './pages/admin/Portfolios'
 import ContactUs from './pages/homepage/ContactUs'
+import CheckBooking from './pages/appointment/CheckBooking'
 import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
       <Route path="/book-appointments" element={<BookAppointment />} />
       <Route path="/appointment-confirmation" element={<AppointmentConfirmation />} />
       <Route path="/contact" element={<ContactUs />} />
+      <Route path="/check-booking" element={<CheckBooking />} /> {/* FEATURE 4 */}
 
       {/* Admin routes */}
       <Route path="/admin/dashboard" element={<Dashboard />} />
