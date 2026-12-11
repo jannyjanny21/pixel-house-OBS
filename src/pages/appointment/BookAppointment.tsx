@@ -1,5 +1,26 @@
-import { useEffect, useMemo, useState, type SyntheticEvent } from 'react'
-import { Check, CheckCircle2, ChevronDown, MapPin, AlertCircleIcon } from 'lucide-react'
+import { useEffect, useMemo, useState, type ComponentProps, type ReactNode, type SyntheticEvent } from 'react'
+import {
+   AlertCircleIcon,
+   CalendarDays,
+   CalendarHeart,
+   Camera,
+   Check,
+   CheckCircle2,
+   ChevronDown,
+   Clock,
+   Globe,
+   Info,
+   Mail,
+   MapPin,
+   PartyPopper,
+   Phone,
+   Plus,
+   Store,
+   User,
+   Users,
+   X,
+   type LucideIcon,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import HomeLayout from '@/layout/HomeLayout'
 import { Button } from '@/components/ui/button'
@@ -23,11 +44,89 @@ import {
    CommandItem,
    CommandList,
 } from '@/components/ui/command'
-import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useCreateAppointment } from '@/hooks/useCreateAppointment'
 import { formatPrice } from '@/lib/packageFormatters'
 import { getBookedSlots } from '@/services/appointments.service'
+
+// ---------------------------------------------------------------------------
+// UI ENHANCEMENT: shared styles and small presentational helpers
+// ---------------------------------------------------------------------------
+
+// One look for every text field: white, clear border, roomy, orange focus ring
+const fieldClass =
+   'h-12 rounded-xl border border-slate-200 bg-white px-4 text-[15px] text-slate-800 shadow-sm placeholder:text-slate-400 focus-visible:border-[#ff6b2d] focus-visible:ring-3 focus-visible:ring-[#ff6b2d]/20'
+
+const BOOKING_TYPE_META: Record<string, { icon: LucideIcon; hint: string }> = {
+   'Online Booking': { icon: Globe, hint: 'Reserve a future date' },
+   'Walk-In': { icon: Store, hint: 'Visiting the studio today' },
+}
+
+const SERVICE_TYPE_ICONS: Record<string, LucideIcon> = {
+   'Studio Shoot': Camera,
+   'Party Rentals': PartyPopper,
+   Event: CalendarHeart,
+}
+
+// "2026-12-20" -> "Sunday, December 20, 2026" (local time so the day never shifts)
+function formatLongDate(value: string): string {
+   const [year, month, day] = value.split('-').map(Number)
+   if (!year || !month || !day) return value
+   return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+   })
+}
+
+function StepHeader({
+   step,
+   title,
+   description,
+   done,
+}: {
+   step: number
+   title: string
+   description: string
+   done: boolean
+}) {
+   return (
+      <div className="flex items-start gap-3">
+         <span
+            className={cn(
+               'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors',
+               done ? 'bg-emerald-500 text-white' : 'bg-[#1f3a60] text-white',
+            )}
+            aria-hidden="true"
+         >
+            {done ? <Check className="h-4 w-4" /> : step}
+         </span>
+         <div>
+            <h3 className="text-base font-bold text-slate-900">{title}</h3>
+            <p className="text-sm text-slate-500">{description}</p>
+         </div>
+      </div>
+   )
+}
+
+function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
+   return (
+      <Label htmlFor={htmlFor} className="text-sm font-medium text-slate-700">
+         {children} <span className="text-[#ff6b2d]">*</span>
+      </Label>
+   )
+}
+
+function IconInput({ icon: Icon, className, ...props }: { icon: LucideIcon } & ComponentProps<typeof Input>) {
+   return (
+      <div className="relative">
+         <Icon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+         <Input className={cn(fieldClass, 'pl-11', className)} {...props} />
+      </div>
+   )
+}
+
 
 
 
@@ -138,35 +237,39 @@ export default function BookAppointment() {
    }, [availableTimes, formData.preferredTime])
 
    // FEATURE 3: times already booked on the selected date
-   const [bookedTimes, setBookedTimes] = useState<string[]>([])
-   const [isLoadingSlots, setIsLoadingSlots] = useState(false)
    const [slotsRefreshKey, setSlotsRefreshKey] = useState(0)
+   // Results are stored with the date (+ refresh count) they belong to, so "loading"
+   // can be worked out instead of set inside the effect (react-hooks/set-state-in-effect)
+   const slotsKey = `${formData.preferredDate}#${slotsRefreshKey}`
+   const [slotsResult, setSlotsResult] = useState<{ key: string; times: string[] }>({
+      key: '',
+      times: [],
+   })
 
    useEffect(() => {
-      if (!formData.preferredDate) {
-         setBookedTimes([])
-         return
-      }
+      if (!formData.preferredDate) return
 
       let isCancelled = false
-      setIsLoadingSlots(true)
 
       getBookedSlots(formData.preferredDate)
          .then((times) => {
-            if (!isCancelled) setBookedTimes(times)
+            if (!isCancelled) setSlotsResult({ key: slotsKey, times })
          })
          .catch(() => {
             // If the check fails, leave every time selectable; the API still blocks duplicates
-            if (!isCancelled) setBookedTimes([])
-         })
-         .finally(() => {
-            if (!isCancelled) setIsLoadingSlots(false)
+            if (!isCancelled) setSlotsResult({ key: slotsKey, times: [] })
          })
 
       return () => {
          isCancelled = true
       }
-   }, [formData.preferredDate, slotsRefreshKey])
+   }, [formData.preferredDate, slotsKey])
+
+   const isLoadingSlots = formData.preferredDate !== '' && slotsResult.key !== slotsKey
+   const bookedTimes = useMemo(
+      () => (formData.preferredDate && !isLoadingSlots ? slotsResult.times : []),
+      [formData.preferredDate, isLoadingSlots, slotsResult.times],
+   )
 
    // FEATURE 3: clear the chosen time if it turns out to be booked
    useEffect(() => {
@@ -284,6 +387,23 @@ export default function BookAppointment() {
    }
 
 
+   // UI ENHANCEMENT: step check marks
+   const isContactDone =
+      formData.fullName.trim() !== '' &&
+      /^09\d{9}$/.test(formData.contactNumber.trim()) &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+   const isSessionDone = formData.bookingType !== '' && formData.serviceType !== ''
+   const isPackageDone = formData.packageIDs.length > 0
+   const isScheduleDone = formData.preferredDate !== '' && formData.preferredTime !== ''
+
+   function removePackage(packageId: number) {
+      setFormData((current) => ({
+         ...current,
+         packageIDs: current.packageIDs.filter((id) => id !== packageId),
+      }))
+   }
+
+
    return (
       <HomeLayout>
          <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -312,10 +432,13 @@ export default function BookAppointment() {
                </div>
             </div>
 
-            <Card className="overflow-hidden rounded-[24px] border-0 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.12)] ">
+            {/* overflow-clip (not overflow-hidden) keeps the rounded corners without breaking the sticky left panel */}
+            <Card className="overflow-clip rounded-[24px] border-0 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.12)] ">
 
-               <div className="grid min-h-[760px] lg:grid-cols-[0.92fr_1.25fr] h-full">
-                  <div className="flex h-full flex-col justify-between bg-[#203b62] px-8 py-10 text-white sm:px-10">
+               <div className="grid min-h-[760px] lg:grid-cols-[0.85fr_1.3fr] h-full">
+                  <div className="h-full bg-[#203b62] px-8 py-10 text-white sm:px-10">
+                     {/* UI ENHANCEMENT: stays in view while the (longer) form scrolls on desktop */}
+                     <div className="lg:sticky lg:top-28">
                      <div>
                         <p className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-300">
                            Pixel House Studio
@@ -328,6 +451,25 @@ export default function BookAppointment() {
                            that fits your session best.
                         </p>
                      </div>
+
+                     {/* UI ENHANCEMENT: what happens after booking */}
+                     <ol className="mt-10 space-y-4 text-sm">
+                        {[
+                           ['Send your request', 'It takes about a minute.'],
+                           ['We review it', 'The studio confirms your slot.'],
+                           ['Track your booking', 'Use your reference number on Check Booking.'],
+                        ].map(([title, text], index) => (
+                           <li key={title} className="flex gap-3">
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-orange-300">
+                                 {index + 1}
+                              </span>
+                              <div>
+                                 <p className="font-semibold text-white">{title}</p>
+                                 <p className="text-slate-300">{text}</p>
+                              </div>
+                           </li>
+                        ))}
+                     </ol>
 
                      <div className="mt-10 space-y-4 text-sm font-medium text-slate-200">
                         <div className="flex items-center gap-3">
@@ -353,123 +495,130 @@ export default function BookAppointment() {
                            Located at Tomas Claudio, Bagsakan, Dipolog City.
                         </p>
                      </div>
+                     </div>
                   </div>
 
-                  <CardContent className="h-full px-6 py-8 sm:px-8 lg:px-10">
-                     <form onSubmit={handleSubmit} className="space-y-8">
+                  <CardContent className="h-full bg-slate-50/60 px-5 py-8 sm:px-8 lg:px-10">
+                     <div className="mb-8">
+                        <h1 className="text-2xl font-black tracking-tight text-[#1f3a60]">Book a Session</h1>
+                        <p className="mt-1 text-sm text-slate-500">
+                           Fields marked <span className="text-[#ff6b2d]">*</span> are required.
+                        </p>
+                     </div>
+
+                     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
                         {submitMessage && (
                            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
                               {submitMessage}
                            </div>
                         )}
 
-                        <section className="space-y-4">
-                           <div className="border-b border-slate-200 pb-2">
-                              <h3 className="text-sm font-bold tracking-[0.2em] text-slate-500">
-                                 CONTACT INFORMATION
-                              </h3>
-                           </div>
+                        {/* ---------- STEP 1: CONTACT ---------- */}
+                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                           <StepHeader
+                              step={1}
+                              title="Your details"
+                              description="So we can reach you about your booking."
+                              done={isContactDone}
+                           />
 
                            <div className="grid gap-4 sm:grid-cols-2">
                               <div className="space-y-2">
-                                 <Label htmlFor="fullName">Full Name</Label>
-                                 <Input
+                                 <FieldLabel htmlFor="fullName">Full Name</FieldLabel>
+                                 <IconInput
+                                    icon={User}
                                     id="fullName"
+                                    autoComplete="name"
                                     value={formData.fullName}
                                     onChange={(event) =>
                                        updateField('fullName', event.target.value)
                                     }
-                                    placeholder="ex:John Doe"
+                                    placeholder="Juan Dela Cruz"
                                  />
                               </div>
 
                               <div className="space-y-2">
-                                 <Label htmlFor="contactNumber">Contact Number</Label>
-                                 <Input
+                                 <FieldLabel htmlFor="contactNumber">Mobile Number</FieldLabel>
+                                 <IconInput
+                                    icon={Phone}
                                     id="contactNumber"
+                                    type="tel"
+                                    inputMode="numeric"
+                                    autoComplete="tel"
                                     value={formData.contactNumber}
                                     onChange={(event) =>
-                                       updateField('contactNumber', event.target.value)
+                                       // digits only (max 11), so a pasted "0917 123 4567" still works
+                                       updateField('contactNumber', event.target.value.replace(/\D/g, '').slice(0, 11))
                                     }
-                                    placeholder="09xx xxx xxxx"
+                                    placeholder="09171234567"
                                  />
+                                 <p className="text-xs text-slate-400">11 digits, starting with 09</p>
                               </div>
                            </div>
 
                            <div className="space-y-2">
-                              <Label htmlFor="email">Email Address</Label>
-                              <Input
+                              <FieldLabel htmlFor="email">Email Address</FieldLabel>
+                              <IconInput
+                                 icon={Mail}
                                  id="email"
                                  type="email"
+                                 autoComplete="email"
                                  value={formData.email}
                                  onChange={(event) => updateField('email', event.target.value)}
-                                 placeholder="john@example.com"
+                                 placeholder="juan@example.com"
                               />
+                              <p className="text-xs text-slate-400">
+                                 You&apos;ll need this with your reference number to check your booking.
+                              </p>
                            </div>
                         </section>
 
-                        <section className="space-y-4">
-                           <div className="border-b border-slate-200 pb-2">
-                              <h3 className="text-sm font-bold tracking-[0.2em] text-slate-500">
-                                 SESSION DETAILS
-                              </h3>
-                           </div>
+                        {/* ---------- STEP 2: SESSION ---------- */}
+                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                           <StepHeader
+                              step={2}
+                              title="Your session"
+                              description="How you're booking and what it's for."
+                              done={isSessionDone}
+                           />
 
                            <div className="space-y-3">
-                              <Label>Booking Type</Label>
-                              <div className="flex flex-wrap gap-4">
-                                 {bookingTypes.map((option) => (
-                                    <label
-                                       key={option.value}
-                                       className="inline-flex items-center gap-2 text-sm text-slate-700"
-                                    >
-                                       <input
-                                          type="radio"
-                                          name="bookingType"
-                                          checked={formData.bookingType === option.value}
-                                          onChange={() =>
-                                             updateField('bookingType', option.value)
-                                          }
-                                          className="h-4 w-4 accent-[#ff6b2d]"
-                                       />
-                                       {option.label}
-                                    </label>
-                                 ))}
-                              </div>
-                           </div>
-
-                           <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                              <Label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                                 <MapPin className="h-4 w-4 text-[#ff6b2d]" />
-                                 Location
-                              </Label>
-                              <div className="text-sm text-slate-700">
-                                 <p className="font-semibold">Pixel House Studio</p>
-                                 <p className="text-slate-500">
-                                    Located at Tomas Claudio Bagsakan Dipolog City.
-                                 </p>
-                              </div>
-                           </div>
-
-                           <div className="space-y-3">
-                              <Label>Service Type</Label>
-                              <div className="grid grid-cols-3 gap-3">
-                                 {serviceTypes.map((option) => {
-                                    const isActive = formData.serviceType === option.value
+                              <FieldLabel>Booking Type</FieldLabel>
+                              <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Booking type">
+                                 {bookingTypes.map((option) => {
+                                    const isActive = formData.bookingType === option.value
+                                    const meta = BOOKING_TYPE_META[option.value]
+                                    const Icon = meta?.icon ?? Globe
 
                                     return (
                                        <button
                                           key={option.value}
                                           type="button"
-                                          onClick={() => updateField('serviceType', option.value)}
-                                          className={[
-                                             'rounded-xl border px-4 py-4 text-sm font-semibold transition',
+                                          role="radio"
+                                          aria-checked={isActive}
+                                          onClick={() => updateField('bookingType', option.value)}
+                                          className={cn(
+                                             'flex items-center gap-3 rounded-xl border p-4 text-left transition',
                                              isActive
-                                                ? 'border-transparent bg-[#7b8794] text-white'
-                                                : 'border-slate-200 bg-white text-[#ff6b2d] hover:bg-slate-50',
-                                          ].join(' ')}
+                                                ? 'border-[#ff6b2d] bg-[#fff4ee] ring-2 ring-[#ff6b2d]/20'
+                                                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50',
+                                          )}
                                        >
-                                          {option.label}
+                                          <span
+                                             className={cn(
+                                                'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+                                                isActive ? 'bg-[#ff6b2d] text-white' : 'bg-slate-100 text-slate-500',
+                                             )}
+                                          >
+                                             <Icon className="h-5 w-5" />
+                                          </span>
+                                          <span className="flex-1">
+                                             <span className="block text-sm font-semibold text-slate-800">
+                                                {option.value === 'Walk-In' ? 'Walk-In' : 'Online Booking'}
+                                             </span>
+                                             <span className="block text-xs text-slate-500">{meta?.hint ?? option.label}</span>
+                                          </span>
+                                          {isActive && <Check className="h-4 w-4 text-[#ff6b2d]" />}
                                        </button>
                                     )
                                  })}
@@ -477,165 +626,290 @@ export default function BookAppointment() {
                            </div>
 
                            <div className="space-y-3">
-                              <Label>Select Package</Label>
+                              <FieldLabel>Service Type</FieldLabel>
+                              <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Service type">
+                                 {serviceTypes.map((option) => {
+                                    const isActive = formData.serviceType === option.value
+                                    const Icon = SERVICE_TYPE_ICONS[option.value] ?? Camera
 
-                              <Popover open={packageOpen} onOpenChange={setPackageOpen}>
-                                 <PopoverTrigger
-                                    role="combobox"
-                                    aria-expanded={packageOpen}
-                                    className="flex h-11 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 hover:bg-slate-50"
-                                 >
-                                    Choose a package...
-                                    <ChevronDown className="h-4 w-4 opacity-50" />
-                                 </PopoverTrigger>
-
-                                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                    <Command>
-                                       <CommandInput placeholder="Search package..." />
-                                       <CommandList>
-                                          <CommandEmpty>No package found.</CommandEmpty>
-                                          <CommandGroup>
-                                             {allPackages.map((pkg) => {
-                                                const isSelected = formData.packageIDs.includes(pkg.id)
-
-                                                return (
-                                                   <CommandItem
-                                                      key={pkg.id}
-                                                      value={pkg.type}
-                                                      disabled={isSelected}
-                                                      onSelect={() => addPackage(pkg.id)}
-                                                   >
-                                                      <Check
-                                                         className={cn(
-                                                            'mr-2 h-4 w-4',
-                                                            isSelected ? 'opacity-100' : 'opacity-0',
-                                                         )}
-                                                      />
-                                                      <div className="flex w-full items-center justify-between gap-3">
-                                                         <span className="font-medium">{pkg.type}</span>
-                                                         <span className="text-sm text-slate-500">₱{formatPrice(pkg.price)}</span>
-                                                         <span className="text-sm text-slate-500"> |•| </span>
-                                                         <span className="text-sm text-slate-500">{pkg.maxPersons} persons</span>
-                                                         <span className="text-sm text-slate-500"> |•| </span>
-                                                         <span className="text-sm text-slate-500">{pkg.inclusion.join(', ')}</span>
-                                                      </div>
-                                                   </CommandItem>
-                                                )
-                                             })}
-                                          </CommandGroup>
-                                       </CommandList>
-                                    </Command>
-                                 </PopoverContent>
-                              </Popover>
-
-                              {selectedPackages.length > 0 && (
-                                 <div className="space-y-3">
-                                    {selectedPackages.map((pkg) => (
-                                       <div
-                                          key={pkg.id}
-                                          className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4"
+                                    return (
+                                       <button
+                                          key={option.value}
+                                          type="button"
+                                          role="radio"
+                                          aria-checked={isActive}
+                                          onClick={() => updateField('serviceType', option.value)}
+                                          className={cn(
+                                             'flex flex-col items-center gap-2 rounded-xl border px-2 py-4 text-sm font-semibold transition',
+                                             isActive
+                                                ? 'border-[#ff6b2d] bg-[#fff4ee] text-[#ff6b2d] ring-2 ring-[#ff6b2d]/20'
+                                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
+                                          )}
                                        >
-                                          <div className="flex-1">
-                                             <div className="flex items-center justify-between gap-3">
-                                                <span className="font-semibold text-slate-800">{pkg.type}</span>
-                                                <span className="font-bold text-[#1f3a60]">₱{formatPrice(pkg.price)}</span>
-                                             </div>
-                                             <p className="mt-1 text-xs text-slate-500">{pkg.description}</p>
-                                             <div className="mt-2 flex flex-wrap gap-2">
-                                                {pkg.inclusion?.map((item) => (
-                                                   <Badge
-                                                      key={item}
-                                                      variant="secondary"
-                                                      className="rounded-full bg-slate-100 text-slate-700"
-                                                   >
-                                                      {item}
-                                                   </Badge>
-                                                ))}
-                                             </div>
-                                          </div>
-
-                                          <button
-                                             type="button"
-                                             onClick={() =>
-                                                setFormData((current) => ({
-                                                   ...current,
-                                                   packageIDs: current.packageIDs.filter((id) => id !== pkg.id),
-                                                }))
-                                             }
-                                             className="rounded-full px-3 py-1 text-xs font-semibold text-red-500 transition hover:bg-red-50"
-                                          >
-                                             Remove
-                                          </button>
-                                       </div>
-                                    ))}
-
-                                    {/* FEATURE 1: total price summary */}
-                                    <div className="flex items-center justify-between rounded-xl border border-[#ff6b2d]/30 bg-[#fff4ee] px-4 py-3">
-                                       <div>
-                                          <p className="text-sm font-semibold text-slate-800">Total</p>
-                                          <p className="text-xs text-slate-500">
-                                             {selectedPackages.length} {selectedPackages.length === 1 ? 'package' : 'packages'} selected
-                                          </p>
-                                       </div>
-                                       <span className="text-xl font-black text-[#ff6b2d]">₱{formatPrice(totalPrice)}</span>
-                                    </div>
-                                 </div>
-                              )}
-                           </div>
-
-                           <div className="grid gap-4 sm:grid-cols-2">
-                              <div className="space-y-2">
-                                 <Label htmlFor="preferredDate">Preferred Date</Label>
-                                 <Input
-                                    id="preferredDate"
-                                    type="date"
-                                    min={getLocalDateString()}
-                                    value={formData.preferredDate}
-                                    onChange={(event) =>
-                                       updateField('preferredDate', event.target.value)
-                                    }
-                                 />
-                              </div>
-
-                              <div className="space-y-2">
-                                 <Label htmlFor="preferredTime">Preferred Time</Label>
-                                 <select
-                                    id="preferredTime"
-                                    value={formData.preferredTime}
-                                    onChange={(event) =>
-                                       updateField('preferredTime', event.target.value)
-                                    }
-                                    className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                                 >
-                                    <option value="">
-                                       {isLoadingSlots ? 'Checking available times...' : 'Select a preferred time...'}
-                                    </option>
-                                    {availableTimes.map((time) => {
-                                       // FEATURE 3: booked times are greyed out and can't be picked
-                                       const isBooked = bookedTimes.includes(time)
-                                       return (
-                                          <option key={time} value={time} disabled={isBooked}>
-                                             {formatTimeForDisplay(time)}{isBooked ? ' (Booked)' : ''}
-                                          </option>
-                                       )
-                                    })}
-                                 </select>
-                                 {allTimesBooked && (
-                                    <p className="text-xs font-medium text-red-500">
-                                       All times on this date are booked. Please choose another date.
-                                    </p>
-                                 )}
+                                          <Icon className="h-5 w-5" />
+                                          <span className="text-center leading-tight">{option.label}</span>
+                                       </button>
+                                    )
+                                 })}
                               </div>
                            </div>
                         </section>
 
-                        <Button
-                           type="submit"
-                           disabled={isSubmitting}
-                           className="h-14 w-full rounded-full bg-[#ff6b2d] text-base font-bold text-white shadow-[0_12px_24px_rgba(255,107,45,0.35)] hover:bg-[#ff5a17]"
-                        >
-                           {isSubmitting ? 'Creating Appointment...' : 'Confirm Booking'}
-                        </Button>
+                        {/* ---------- STEP 3: PACKAGES ---------- */}
+                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                           <StepHeader
+                              step={3}
+                              title="Choose your package"
+                              description="Pick one or more. You can remove any before confirming."
+                              done={isPackageDone}
+                           />
+
+                           <Popover open={packageOpen} onOpenChange={setPackageOpen}>
+                              <PopoverTrigger
+                                 role="combobox"
+                                 aria-expanded={packageOpen}
+                                 className={cn(
+                                    'flex h-12 w-full items-center justify-between rounded-xl border px-4 text-[15px] shadow-sm transition',
+                                    selectedPackages.length === 0
+                                       ? 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
+                                       : 'border-dashed border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100',
+                                 )}
+                              >
+                                 <span className="flex items-center gap-2">
+                                    <Plus className="h-4 w-4 text-[#ff6b2d]" />
+                                    {selectedPackages.length === 0 ? 'Select a package' : 'Add another package'}
+                                 </span>
+                                 <ChevronDown className="h-4 w-4 opacity-50" />
+                              </PopoverTrigger>
+
+                              {/* w-(--anchor-width): Base UI's variable, so the list is as wide as the button */}
+                              <PopoverContent align="start" className="w-(--anchor-width) max-w-[calc(100vw-2rem)] rounded-2xl p-0">
+                                 <Command>
+                                    <CommandInput placeholder="Search packages..." />
+                                    <CommandList>
+                                       <CommandEmpty>No package found.</CommandEmpty>
+                                       <CommandGroup>
+                                          {allPackages.map((pkg) => {
+                                             const isSelected = formData.packageIDs.includes(pkg.id)
+
+                                             return (
+                                                <CommandItem
+                                                   key={pkg.id}
+                                                   value={`${pkg.id} ${pkg.type}`}
+                                                   disabled={isSelected}
+                                                   onSelect={() => addPackage(pkg.id)}
+                                                   className="items-start gap-3 rounded-xl px-3 py-3"
+                                                >
+                                                   <Check
+                                                      className={cn(
+                                                         'mt-0.5 h-4 w-4 shrink-0 text-emerald-500',
+                                                         isSelected ? 'opacity-100' : 'opacity-0',
+                                                      )}
+                                                   />
+                                                   <div className="min-w-0 flex-1">
+                                                      <div className="flex items-center justify-between gap-3">
+                                                         <span className="font-semibold text-slate-800">{pkg.type}</span>
+                                                         <span className="font-bold text-[#1f3a60]">₱{formatPrice(pkg.price)}</span>
+                                                      </div>
+                                                      <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                                                         <Users className="h-3 w-3" />
+                                                         Up to {pkg.maxPersons} {pkg.maxPersons === 1 ? 'person' : 'persons'}
+                                                         {isSelected && <span className="ml-1 text-emerald-600">· Added</span>}
+                                                      </p>
+                                                      {pkg.inclusion.length > 0 && (
+                                                         <p className="mt-0.5 truncate text-xs text-slate-400">
+                                                            {pkg.inclusion.join(' · ')}
+                                                         </p>
+                                                      )}
+                                                   </div>
+                                                </CommandItem>
+                                             )
+                                          })}
+                                       </CommandGroup>
+                                    </CommandList>
+                                 </Command>
+                              </PopoverContent>
+                           </Popover>
+
+                           {selectedPackages.length > 0 && (
+                              <div className="space-y-3">
+                                 {selectedPackages.map((pkg) => (
+                                    <div
+                                       key={pkg.id}
+                                       className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4"
+                                    >
+                                       <div className="min-w-0 flex-1">
+                                          <div className="flex items-baseline justify-between gap-3">
+                                             <span className="font-semibold text-slate-800">{pkg.type}</span>
+                                             <span className="font-bold text-[#1f3a60]">₱{formatPrice(pkg.price)}</span>
+                                          </div>
+                                          {pkg.description && (
+                                             <p className="mt-1 text-sm text-slate-500">{pkg.description}</p>
+                                          )}
+                                          {pkg.inclusion?.length > 0 && (
+                                             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                                                {pkg.inclusion.map((item, index) => (
+                                                   <li key={`${item}-${index}`} className="flex items-center gap-1 text-xs text-slate-600">
+                                                      <Check className="h-3 w-3 text-emerald-500" />
+                                                      {item}
+                                                   </li>
+                                                ))}
+                                             </ul>
+                                          )}
+                                       </div>
+
+                                       <button
+                                          type="button"
+                                          onClick={() => removePackage(pkg.id)}
+                                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+                                          aria-label={`Remove ${pkg.type}`}
+                                          title="Remove"
+                                       >
+                                          <X className="h-4 w-4" />
+                                       </button>
+                                    </div>
+                                 ))}
+
+                                 {/* FEATURE 1: total price summary */}
+                                 <div className="flex items-center justify-between rounded-xl border border-[#ff6b2d]/30 bg-[#fff4ee] px-4 py-3">
+                                    <div>
+                                       <p className="text-sm font-semibold text-slate-800">Total</p>
+                                       <p className="text-xs text-slate-500">
+                                          {selectedPackages.length} {selectedPackages.length === 1 ? 'package' : 'packages'} selected
+                                       </p>
+                                    </div>
+                                    <span className="text-xl font-black text-[#ff6b2d]">₱{formatPrice(totalPrice)}</span>
+                                 </div>
+                              </div>
+                           )}
+                        </section>
+
+                        {/* ---------- STEP 4: SCHEDULE ---------- */}
+                        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                           <StepHeader
+                              step={4}
+                              title="Pick a date and time"
+                              description="Choose when you'd like to come in."
+                              done={isScheduleDone}
+                           />
+
+                           <div className="space-y-2">
+                              <FieldLabel htmlFor="preferredDate">Preferred Date</FieldLabel>
+                              <IconInput
+                                 icon={CalendarDays}
+                                 id="preferredDate"
+                                 type="date"
+                                 min={getLocalDateString()}
+                                 value={formData.preferredDate}
+                                 onChange={(event) =>
+                                    updateField('preferredDate', event.target.value)
+                                 }
+                                 className="sm:max-w-xs"
+                              />
+                              {formData.preferredDate && (
+                                 <p className="text-xs font-medium text-slate-500">
+                                    {formatLongDate(formData.preferredDate)}
+                                 </p>
+                              )}
+                           </div>
+
+                           {/* UI ENHANCEMENT: time buttons instead of a dropdown (FEATURE 3 booked times kept) */}
+                           <div className="space-y-3">
+                              <div className="flex items-center justify-between gap-3">
+                                 <FieldLabel>Preferred Time</FieldLabel>
+                                 {formData.preferredDate && !isLoadingSlots && availableTimes.length > 0 && (
+                                    <span className="flex items-center gap-3 text-xs text-slate-400">
+                                       <span className="flex items-center gap-1">
+                                          <span className="h-2.5 w-2.5 rounded-full border border-slate-300 bg-white" /> Open
+                                       </span>
+                                       <span className="flex items-center gap-1">
+                                          <span className="h-2.5 w-2.5 rounded-full bg-slate-200" /> Booked
+                                       </span>
+                                    </span>
+                                 )}
+                              </div>
+
+                              {!formData.preferredDate ? (
+                                 <div className="flex items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500">
+                                    <Info className="h-4 w-4 shrink-0 text-slate-400" />
+                                    Pick a date first to see available times.
+                                 </div>
+                              ) : isLoadingSlots ? (
+                                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" aria-busy="true">
+                                    {availableTimes.map((time) => (
+                                       <div key={time} className="h-11 animate-pulse rounded-xl bg-slate-100" />
+                                    ))}
+                                 </div>
+                              ) : availableTimes.length === 0 ? (
+                                 <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-800">
+                                    <Clock className="h-4 w-4 shrink-0" />
+                                    No more times are left today. Please choose another date.
+                                 </div>
+                              ) : (
+                                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Preferred time">
+                                    {availableTimes.map((time) => {
+                                       // FEATURE 3: booked times can't be picked
+                                       const isBooked = bookedTimes.includes(time)
+                                       const isActive = formData.preferredTime === time
+
+                                       return (
+                                          <button
+                                             key={time}
+                                             type="button"
+                                             role="radio"
+                                             aria-checked={isActive}
+                                             disabled={isBooked}
+                                             onClick={() => updateField('preferredTime', time)}
+                                             title={isBooked ? 'Already booked' : undefined}
+                                             className={cn(
+                                                'h-11 rounded-xl border text-sm font-semibold transition',
+                                                isBooked
+                                                   ? 'cursor-not-allowed border-transparent bg-slate-100 text-slate-400 line-through'
+                                                   : isActive
+                                                      ? 'border-[#ff6b2d] bg-[#ff6b2d] text-white shadow-[0_6px_14px_rgba(255,107,45,0.3)]'
+                                                      : 'border-slate-200 bg-white text-slate-700 hover:border-[#ff6b2d] hover:text-[#ff6b2d]',
+                                             )}
+                                          >
+                                             {formatTimeForDisplay(time)}
+                                          </button>
+                                       )
+                                    })}
+                                 </div>
+                              )}
+
+                              {allTimesBooked && !isLoadingSlots && (
+                                 <p className="text-xs font-medium text-red-500">
+                                    All times on this date are booked. Please choose another date.
+                                 </p>
+                              )}
+                           </div>
+                        </section>
+
+                        {/* ---------- SUMMARY + SUBMIT ---------- */}
+                        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                           <div className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">
+                              <span className="text-slate-500">
+                                 {isScheduleDone
+                                    ? `${formatLongDate(formData.preferredDate)} · ${formatTimeForDisplay(formData.preferredTime)}`
+                                    : 'No date and time selected yet'}
+                              </span>
+                              <span className="font-bold text-slate-800">
+                                 Total: <span className="text-[#ff6b2d]">₱{formatPrice(totalPrice)}</span>
+                              </span>
+                           </div>
+
+                           <Button
+                              type="submit"
+                              disabled={isSubmitting}
+                              className="h-14 w-full rounded-full bg-[#ff6b2d] text-base font-bold text-white shadow-[0_12px_24px_rgba(255,107,45,0.35)] hover:bg-[#ff5a17]"
+                           >
+                              {isSubmitting ? 'Sending your request...' : 'Confirm Booking'}
+                           </Button>
+
+                           <p className="text-center text-xs text-slate-400">
+                              Your booking stays Pending until the studio confirms it. You&apos;ll get a reference number right away.
+                           </p>
+                        </div>
                      </form>
                   </CardContent>
                </div>

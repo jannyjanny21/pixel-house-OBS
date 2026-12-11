@@ -81,8 +81,8 @@ export function downloadBookingsCsv(
 ): void {
    const csv = buildBookingsCsv(appointments);
 
-   // The BOM (﻿) makes Excel open the file as UTF-8 (accents like ñ show correctly)
-   const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+   // The BOM (\uFEFF) makes Excel open the file as UTF-8 (accents like ñ show correctly)
+   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
    const url = URL.createObjectURL(blob);
 
    const suffix = fileLabel ? `-${fileLabel}` : "";
