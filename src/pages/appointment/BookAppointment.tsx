@@ -26,6 +26,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useCreateAppointment } from '@/hooks/useCreateAppointment'
+import { formatPrice } from '@/lib/packageFormatters'
 
 
 
@@ -139,6 +140,12 @@ export default function BookAppointment() {
    const [packageOpen, setPackageOpen] = useState(false)
    const selectedPackages = allPackages.filter((pkg) =>
       formData.packageIDs.includes(pkg.id),
+   )
+
+   // FEATURE 1: total price of the selected packages
+   const totalPrice = useMemo(
+      () => selectedPackages.reduce((sum, pkg) => sum + (pkg.price ?? 0), 0),
+      [selectedPackages],
    )
 
 
@@ -459,7 +466,7 @@ export default function BookAppointment() {
                                                       />
                                                       <div className="flex w-full items-center justify-between gap-3">
                                                          <span className="font-medium">{pkg.type}</span>
-                                                         <span className="text-sm text-slate-500">₱ {pkg.price}</span>
+                                                         <span className="text-sm text-slate-500">₱{formatPrice(pkg.price)}</span>
                                                          <span className="text-sm text-slate-500"> |•| </span>
                                                          <span className="text-sm text-slate-500">{pkg.maxPersons} persons</span>
                                                          <span className="text-sm text-slate-500"> |•| </span>
@@ -484,7 +491,7 @@ export default function BookAppointment() {
                                           <div className="flex-1">
                                              <div className="flex items-center justify-between gap-3">
                                                 <span className="font-semibold text-slate-800">{pkg.type}</span>
-                                                <span className="font-bold text-[#1f3a60]">₱ {pkg.price}</span>
+                                                <span className="font-bold text-[#1f3a60]">₱{formatPrice(pkg.price)}</span>
                                              </div>
                                              <p className="mt-1 text-xs text-slate-500">{pkg.description}</p>
                                              <div className="mt-2 flex flex-wrap gap-2">
@@ -514,6 +521,17 @@ export default function BookAppointment() {
                                           </button>
                                        </div>
                                     ))}
+
+                                    {/* FEATURE 1: total price summary */}
+                                    <div className="flex items-center justify-between rounded-xl border border-[#ff6b2d]/30 bg-[#fff4ee] px-4 py-3">
+                                       <div>
+                                          <p className="text-sm font-semibold text-slate-800">Total</p>
+                                          <p className="text-xs text-slate-500">
+                                             {selectedPackages.length} {selectedPackages.length === 1 ? 'package' : 'packages'} selected
+                                          </p>
+                                       </div>
+                                       <span className="text-xl font-black text-[#ff6b2d]">₱{formatPrice(totalPrice)}</span>
+                                    </div>
                                  </div>
                               )}
                            </div>

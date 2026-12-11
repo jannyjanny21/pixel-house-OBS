@@ -114,6 +114,7 @@ src/
       HomePage.tsx
     portfolio/
       PortfolioHome.tsx
+    NotFoundPage.tsx
   routes/
     ProtectedRoutes.tsx
   services/
@@ -139,6 +140,7 @@ src/
       RegisterUserDto.ts
     packages/
       CreatePackageDto.ts
+      DeletePackageResultDto.ts
       GetPackageDto.ts
       UpdatePackageAvailabilityDto.ts
       UpdatePackageDto.ts
@@ -746,292 +748,6 @@ export default function PackageCard({ pkg, onEdit, onDelete }: PackageCardProps)
             </div>
          </CardContent>
       </Card>
-   )
-}
-</file>
-
-<file path="src/components/packages/PackageFormDialog.tsx">
-import { useEffect, useState, type FormEvent } from 'react'
-import { Plus, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { Switch } from '@/components/ui/switch'
-import {
-   Dialog,
-   DialogContent,
-   DialogDescription,
-   DialogFooter,
-   DialogHeader,
-   DialogTitle,
-} from '@/components/ui/dialog'
-import type { GetPackageDto } from '@/types/packages/GetPackageDto'
-import type { CreatePackageDto } from '@/types/packages/CreatePackageDto'
-import type { UpdatePackageDto } from '@/types/packages/UpdatePackageDto'
-
-type PackageFormDialogProps = {
-   open: boolean
-   onOpenChange: (open: boolean) => void
-   mode: 'create' | 'edit'
-   initialData?: GetPackageDto
-   onSubmit: (dto: CreatePackageDto | UpdatePackageDto) => Promise<void>
-}
-
-type InclusionField = {
-   id: string
-   value: string
-}
-
-type FormState = {
-   type: string
-   price: string
-   description: string
-   maxPersons: string
-   isAvailable: boolean
-}
-
-type FormErrors = Partial<Record<'type' | 'price' | 'description' | 'maxPersons', string>>
-
-const EMPTY_FORM: FormState = {
-   type: '',
-   price: '',
-   description: '',
-   maxPersons: '',
-   isAvailable: true,
-}
-
-function createInclusionField(value = ''): InclusionField {
-   return { id: crypto.randomUUID(), value }
-}
-
-export default function PackageFormDialog({
-   open,
-   onOpenChange,
-   mode,
-   initialData,
-   onSubmit,
-}: PackageFormDialogProps) {
-   const [form, setForm] = useState<FormState>(EMPTY_FORM)
-   const [inclusions, setInclusions] = useState<InclusionField[]>([createInclusionField()])
-   const [errors, setErrors] = useState<FormErrors>({})
-   const [isSubmitting, setIsSubmitting] = useState(false)
-   const [submitError, setSubmitError] = useState<string | null>(null)
-
-   // Re-seed the form every time the dialog opens, so stale state from a
-   // previous edit never leaks into a subsequent create (or vice versa).
-   useEffect(() => {
-      if (!open) return
-
-      if (mode === 'edit' && initialData) {
-         setForm({
-            type: initialData.type,
-            price: String(initialData.price),
-            description: initialData.description,
-            maxPersons: String(initialData.maxPersons),
-            isAvailable: initialData.isAvailable,
-         })
-         setInclusions(
-            initialData.inclusion.length > 0
-               ? initialData.inclusion.map((item) => createInclusionField(item))
-               : [createInclusionField()],
-         )
-      } else {
-         setForm(EMPTY_FORM)
-         setInclusions([createInclusionField()])
-      }
-
-      setErrors({})
-      setSubmitError(null)
-   }, [open, mode, initialData])
-
-   const handleInclusionChange = (id: string, value: string) => {
-      setInclusions((prev) => prev.map((field) => (field.id === id ? { ...field, value } : field)))
-   }
-
-   const handleAddInclusion = () => {
-      setInclusions((prev) => [...prev, createInclusionField()])
-   }
-
-   const handleRemoveInclusion = (id: string) => {
-      setInclusions((prev) => (prev.length > 1 ? prev.filter((field) => field.id !== id) : prev))
-   }
-
-   const validate = (): boolean => {
-      const nextErrors: FormErrors = {}
-      const priceValue = Number(form.price)
-      const maxPersonsValue = Number(form.maxPersons)
-
-      if (!form.type.trim()) nextErrors.type = 'Package type is required.'
-      if (!form.price || Number.isNaN(priceValue) || priceValue <= 0) {
-         nextErrors.price = 'Enter a valid price greater than 0.'
-      }
-      if (!form.description.trim()) nextErrors.description = 'Description is required.'
-      if (!form.maxPersons || !Number.isInteger(maxPersonsValue) || maxPersonsValue < 1) {
-         nextErrors.maxPersons = 'Enter a valid whole number of at least 1.'
-      }
-
-      setErrors(nextErrors)
-      return Object.keys(nextErrors).length === 0
-   }
-
-   const handleSubmit = async (event: FormEvent) => {
-      event.preventDefault()
-      if (!validate()) return
-
-      const cleanedInclusions = inclusions
-         .map((field) => field.value.trim())
-         .filter((value) => value.length > 0)
-
-      const payload: CreatePackageDto | UpdatePackageDto = {
-         type: form.type.trim(),
-         price: Number(form.price),
-         description: form.description.trim(),
-         inclusion: cleanedInclusions,
-         maxPersons: Number(form.maxPersons),
-         ...(mode === 'edit' ? { isAvailable: form.isAvailable } : {}),
-      }
-
-      setIsSubmitting(true)
-      setSubmitError(null)
-      try {
-         await onSubmit(payload)
-         onOpenChange(false)
-      } catch {
-         setSubmitError('Something went wrong while saving the package. Please try again.')
-      } finally {
-         setIsSubmitting(false)
-      }
-   }
-
-   return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-            <DialogHeader>
-               <DialogTitle>{mode === 'create' ? 'Add Package' : 'Edit Package'}</DialogTitle>
-               <DialogDescription>
-                  {mode === 'create'
-                     ? 'Fill in the details to create a new package.'
-                     : 'Update the details for this package.'}
-               </DialogDescription>
-            </DialogHeader>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-               <div className="space-y-2">
-                  <Label htmlFor="type">Package Type</Label>
-                  <Input
-                     id="type"
-                     value={form.type}
-                     onChange={(e) => setForm((prev) => ({ ...prev, type: e.target.value }))}
-                     placeholder="e.g. Solo Session"
-                  />
-                  {errors.type && <p className="text-sm text-red-500">{errors.type}</p>}
-               </div>
-
-               <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                     <Label htmlFor="price">Price (PHP)</Label>
-                     <Input
-                        id="price"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={form.price}
-                        onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
-                        placeholder="0.00"
-                     />
-                     {errors.price && <p className="text-sm text-red-500">{errors.price}</p>}
-                  </div>
-
-                  <div className="space-y-2">
-                     <Label htmlFor="maxPersons">Max Persons</Label>
-                     <Input
-                        id="maxPersons"
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={form.maxPersons}
-                        onChange={(e) => setForm((prev) => ({ ...prev, maxPersons: e.target.value }))}
-                        placeholder="1"
-                     />
-                     {errors.maxPersons && <p className="text-sm text-red-500">{errors.maxPersons}</p>}
-                  </div>
-               </div>
-
-               <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                     id="description"
-                     value={form.description}
-                     onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-                     placeholder="Describe what this package offers"
-                     rows={3}
-                  />
-                  {errors.description && <p className="text-sm text-red-500">{errors.description}</p>}
-               </div>
-
-               <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                     <Label>Inclusions</Label>
-                     <Button type="button" variant="ghost" size="sm" onClick={handleAddInclusion}>
-                        <Plus className="mr-1 h-4 w-4" />
-                        Add
-                     </Button>
-                  </div>
-                  <div className="space-y-2">
-                     {inclusions.map((field) => (
-                        <div key={field.id} className="flex items-center gap-2">
-                           <Input
-                              value={field.value}
-                              onChange={(e) => handleInclusionChange(field.id, e.target.value)}
-                              placeholder="e.g. 5 printed photos"
-                           />
-                           <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleRemoveInclusion(field.id)}
-                              disabled={inclusions.length === 1}
-                           >
-                              <X className="h-4 w-4" />
-                           </Button>
-                        </div>
-                     ))}
-                  </div>
-               </div>
-
-               {mode === 'edit' && (
-                  <div className="flex items-center justify-between rounded-lg border p-3">
-                     <div>
-                        <Label htmlFor="isAvailable">Available for booking</Label>
-                        <p className="text-sm text-slate-500">Toggle off to hide this package from clients.</p>
-                     </div>
-                     <Switch
-                        id="isAvailable"
-                        checked={form.isAvailable}
-                        onCheckedChange={(checked) => setForm((prev) => ({ ...prev, isAvailable: checked }))}
-                     />
-                  </div>
-               )}
-
-               {submitError && <p className="text-sm text-red-500">{submitError}</p>}
-
-               <DialogFooter>
-                  <Button
-                     type="button"
-                     variant="outline"
-                     onClick={() => onOpenChange(false)}
-                     disabled={isSubmitting}
-                  >
-                     Cancel
-                  </Button>
-                  <Button type="submit" disabled={isSubmitting}>
-                     {isSubmitting ? 'Saving...' : mode === 'create' ? 'Create Package' : 'Save Changes'}
-                  </Button>
-               </DialogFooter>
-            </form>
-         </DialogContent>
-      </Dialog>
    )
 }
 </file>
@@ -2927,173 +2643,6 @@ function extractErrorMessage(err: unknown): string {
 }
 </file>
 
-<file path="src/hooks/useManagePackages.ts">
-import { useCallback, useEffect, useState } from "react";
-import type { GetPackageDto } from "@/types/packages/GetPackageDto";
-import type { CreatePackageDto } from "@/types/packages/CreatePackageDto";
-import type { UpdatePackageDto } from "@/types/packages/UpdatePackageDto";
-import {
-   getAllPackages,
-   createPackage,
-   updatePackage,
-   deletePackage,
-} from "@/services/packages.service.ts";
-
-type UsePackagesResult = {
-   packages: GetPackageDto[];
-   isLoading: boolean;
-   error: string | null;
-   refetch: () => Promise<void>;
-   addPackage: (dto: CreatePackageDto) => Promise<GetPackageDto>;
-   editPackage: (id: number, dto: UpdatePackageDto) => Promise<GetPackageDto>;
-   removePackage: (id: number) => Promise<void>;
-};
-
-export function usePackages(): UsePackagesResult {
-   const [packages, setPackages] = useState<GetPackageDto[]>([]);
-   const [isLoading, setIsLoading] = useState(true);
-   const [error, setError] = useState<string | null>(null);
-
-   const fetchPackages = useCallback(async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-         const data = await getAllPackages();
-         setPackages([...data].sort((a, b) => a.sortOrder - b.sortOrder));
-      } catch {
-         setError("Failed to load packages. Please try again.");
-      } finally {
-         setIsLoading(false);
-      }
-   }, []);
-
-   useEffect(() => {
-      fetchPackages();
-   }, [fetchPackages]);
-
-   const addPackage = useCallback(async (dto: CreatePackageDto) => {
-      const created = await createPackage(dto);
-      setPackages((prev) => [...prev, created]);
-      return created;
-   }, []);
-
-   const editPackage = useCallback(
-      async (id: number, dto: UpdatePackageDto) => {
-         const updated = await updatePackage(id, dto);
-         setPackages((prev) => prev.map((p) => (p.id === id ? updated : p)));
-         return updated;
-      },
-      [],
-   );
-
-   const removePackage = useCallback(async (id: number) => {
-      await deletePackage(id);
-      setPackages((prev) => prev.filter((p) => p.id !== id));
-   }, []);
-
-   return {
-      packages,
-      isLoading,
-      error,
-      refetch: fetchPackages,
-      addPackage,
-      editPackage,
-      removePackage,
-   };
-}
-</file>
-
-<file path="src/hooks/usePackages.ts">
-import { useEffect, useMemo, useState } from "react";
-import { getAllPackages } from "@/services/packages.service.ts";
-import type { GetPackageDto } from "@/types/packages/GetPackageDto";
-
-const DEFAULT_VISIBLE_COUNT = 3;
-
-type UsePackagesResult = {
-   isLoading: boolean;
-   error: string | null;
-   featuredPackage: GetPackageDto | undefined;
-   compactPackages: GetPackageDto[];
-   morePackages: GetPackageDto[];
-   refetch: () => void;
-};
-
-export function usePackages(): UsePackagesResult {
-   const [allPackages, setAllPackages] = useState<GetPackageDto[]>([]);
-   const [isLoading, setIsLoading] = useState(true);
-   const [error, setError] = useState<string | null>(null);
-   const [refetchToken, setRefetchToken] = useState(0);
-
-   useEffect(() => {
-      let isCancelled = false;
-
-      async function fetchPackages() {
-         setIsLoading(true);
-         setError(null);
-
-         try {
-            const data = await getAllPackages();
-
-            if (!isCancelled) {
-               setAllPackages(data);
-            }
-         } catch {
-            if (!isCancelled) {
-               setError(
-                  "We couldn't load our packages right now. Please try again.",
-               );
-            }
-         } finally {
-            if (!isCancelled) {
-               setIsLoading(false);
-            }
-         }
-      }
-
-      fetchPackages();
-
-      return () => {
-         isCancelled = true;
-      };
-   }, [refetchToken]);
-
-   const { featuredPackage, compactPackages, morePackages } = useMemo(() => {
-      const availablePackages = allPackages
-         .filter((pkg) => pkg.isAvailable)
-         .sort((a, b) => a.sortOrder - b.sortOrder);
-
-      const visiblePackages = availablePackages.slice(0, DEFAULT_VISIBLE_COUNT);
-      const remainingPackages = availablePackages.slice(DEFAULT_VISIBLE_COUNT);
-
-      const featured =
-         visiblePackages.find((pkg) => pkg.isFeatured) ??
-         visiblePackages[visiblePackages.length - 1];
-
-      const compact = visiblePackages.filter((pkg) => pkg.id !== featured?.id);
-
-      return {
-         featuredPackage: featured,
-         compactPackages: compact,
-         morePackages: remainingPackages,
-      };
-   }, [allPackages]);
-
-   function refetch() {
-      setRefetchToken((prev) => prev + 1);
-   }
-
-   return {
-      isLoading,
-      error,
-      featuredPackage,
-      compactPackages,
-      morePackages,
-      refetch,
-   };
-}
-</file>
-
 <file path="src/hooks/usePortfolios.ts">
 import { useEffect, useState } from "react";
 import { getAllPortfolios } from "@/services/portfolios.service";
@@ -3816,6 +3365,52 @@ export default function ContactUs() {
 }
 </file>
 
+<file path="src/pages/NotFoundPage.tsx">
+// src/pages/NotFoundPage.tsx
+// FIX (Bug 2): shown for any URL that has no route, instead of a blank white page
+import { useNavigate } from 'react-router-dom'
+import { Camera } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import HomeLayout from '@/layout/HomeLayout.tsx'
+
+export default function NotFoundPage() {
+   const navigate = useNavigate()
+
+   return (
+      <HomeLayout>
+         <section className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-slate-500 shadow-sm">
+               <Camera className="h-4 w-4" />
+               Page not found
+            </div>
+
+            <h1 className="text-5xl font-black tracking-tight text-[#1f3a60]">404</h1>
+
+            <p className="mt-4 text-base text-slate-500">
+               The page you're looking for doesn't exist or may have been moved.
+            </p>
+
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+               <Button
+                  onClick={() => navigate('/')}
+                  variant="outline"
+                  className="h-12 rounded-full border-[#ff6b2d] px-6 font-bold text-[#ff6b2d] hover:bg-[#ff6b2d] hover:text-white"
+               >
+                  Back to Home
+               </Button>
+               <Button
+                  onClick={() => navigate('/book-appointments')}
+                  className="h-12 rounded-full bg-[#ff6b2d] px-6 font-bold text-white hover:bg-[#ff5a17]"
+               >
+                  Book Now
+               </Button>
+            </div>
+         </section>
+      </HomeLayout>
+   )
+}
+</file>
+
 <file path="src/routes/ProtectedRoutes.tsx">
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
@@ -4002,54 +3597,6 @@ export function logoutUser(): void {
 }
 </file>
 
-<file path="src/services/packages.service.ts">
-import api from "./api";
-import type { GetPackageDto } from "@/types/packages/GetPackageDto";
-import type { CreatePackageDto } from "@/types/packages/CreatePackageDto";
-import type { UpdatePackageDto } from "@/types/packages/UpdatePackageDto";
-import type { UpdatePackageAvailabilityDto } from "@/types/packages/UpdatePackageAvailabilityDto";
-
-export async function getAllPackages(): Promise<GetPackageDto[]> {
-   const response = await api.get<GetPackageDto[]>("/packages");
-   return response.data;
-}
-
-export async function getPackageById(id: number): Promise<GetPackageDto> {
-   const response = await api.get<GetPackageDto>(`/packages/${id}`);
-   return response.data;
-}
-
-export async function createPackage(
-   dto: CreatePackageDto,
-): Promise<GetPackageDto> {
-   const response = await api.post<GetPackageDto>("/packages/create", dto);
-   return response.data;
-}
-
-export async function updatePackage(
-   id: number,
-   dto: UpdatePackageDto,
-): Promise<GetPackageDto> {
-   const response = await api.put<GetPackageDto>(`/packages/update/${id}`, dto);
-   return response.data;
-}
-
-export async function updatePackageAvailability(
-   id: number,
-   dto: UpdatePackageAvailabilityDto,
-): Promise<GetPackageDto> {
-   const response = await api.patch<GetPackageDto>(
-      `/packages/availability/${id}`,
-      dto,
-   );
-   return response.data;
-}
-
-export async function deletePackage(id: number): Promise<void> {
-   await api.delete(`/packages/delete/${id}`);
-}
-</file>
-
 <file path="src/services/sales.service.ts">
 import api from "./api";
 import type { LifetimeSalesDto } from "@/types/sales/LifetimeSalesDto";
@@ -4218,13 +3765,15 @@ export type RegisterUserDto = {
 };
 </file>
 
-<file path="src/types/packages/CreatePackageDto.ts">
-export type CreatePackageDto = {
-   type: string;
-   price: number;
-   description: string;
-   inclusion: string[];
-   maxPersons: number;
+<file path="src/types/packages/DeletePackageResultDto.ts">
+import type { GetPackageDto } from "./GetPackageDto";
+
+// FIX (Bug 4): response of DELETE /packages/delete/{id}
+export type DeletePackageResultDto = {
+   deleted: boolean;
+   archived: boolean;
+   message: string;
+   package?: GetPackageDto | null;
 };
 </file>
 
@@ -4245,17 +3794,6 @@ export type GetPackageDto = {
 <file path="src/types/packages/UpdatePackageAvailabilityDto.ts">
 export type UpdatePackageAvailabilityDto = {
    isAvailable: boolean;
-};
-</file>
-
-<file path="src/types/packages/UpdatePackageDto.ts">
-export type UpdatePackageDto = {
-   type?: string;
-   price?: number;
-   description?: string;
-   inclusion?: string[];
-   maxPersons?: number;
-   isAvailable?: boolean;
 };
 </file>
 
@@ -4545,115 +4083,330 @@ export default defineConfig([
 }
 </file>
 
-<file path="src/components/Footer/Footer.tsx">
-import { SocialIcon } from 'react-social-icons'
-import { MapPin } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import type { ReactNode } from 'react'
+<file path="src/components/packages/PackageFormDialog.tsx">
+import { useEffect, useState, type FormEvent } from 'react'
+import { Plus, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Switch } from '@/components/ui/switch'
+import {
+   Dialog,
+   DialogContent,
+   DialogDescription,
+   DialogFooter,
+   DialogHeader,
+   DialogTitle,
+} from '@/components/ui/dialog'
+import type { GetPackageDto } from '@/types/packages/GetPackageDto'
+import type { CreatePackageDto } from '@/types/packages/CreatePackageDto'
+import type { UpdatePackageDto } from '@/types/packages/UpdatePackageDto'
 
-type QuickLink = {
-   label: string
-   href: string
+type PackageFormDialogProps = {
+   open: boolean
+   onOpenChange: (open: boolean) => void
+   mode: 'create' | 'edit'
+   initialData?: GetPackageDto
+   onSubmit: (dto: CreatePackageDto | UpdatePackageDto) => Promise<void>
 }
 
-type SocialLink = {
-   label: string
-   href: string
-   url: string
-   icon: ReactNode
+type InclusionField = {
+   id: string
+   value: string
 }
 
-const quickLinks: QuickLink[] = [
-   { label: 'Home', href: '/' },
-   { label: 'Book Now', href: '/book' },
-   { label: 'Portfolio', href: '/portfolio' },
-   { label: 'Contact Us', href: '/contact' },
-]
+type FormState = {
+   type: string
+   price: string
+   description: string
+   maxPersons: string
+   isAvailable: boolean
+   isFeatured: boolean // FIX (Bug 5)
+   sortOrder: string   // FIX (Bug 5)
+}
 
-const socialLinks: SocialLink[] = [
-   { label: 'Facebook', href: 'https://www.facebook.com/PixelHousePolanco', url: 'https://facebook.com', icon: <SocialIcon url="https://facebook.com" bgColor='transparent' /> },
-   { label: 'Instagram', href: 'https://www.instagram.com/pixelhousestudioph/', url: 'https://instagram.com', icon: <SocialIcon url="https://instagram.com" bgColor='transparent' /> }
-]
+type FormErrors = Partial<Record<'type' | 'price' | 'description' | 'maxPersons' | 'sortOrder', string>>
 
-export default function Footer() {
-   const currentYear = new Date().getFullYear()
+const EMPTY_FORM: FormState = {
+   type: '',
+   price: '',
+   description: '',
+   maxPersons: '',
+   isAvailable: true,
+   isFeatured: false,
+   sortOrder: '0',
+}
+
+function createInclusionField(value = ''): InclusionField {
+   return { id: crypto.randomUUID(), value }
+}
+
+export default function PackageFormDialog({
+   open,
+   onOpenChange,
+   mode,
+   initialData,
+   onSubmit,
+}: PackageFormDialogProps) {
+   const [form, setForm] = useState<FormState>(EMPTY_FORM)
+   const [inclusions, setInclusions] = useState<InclusionField[]>([createInclusionField()])
+   const [errors, setErrors] = useState<FormErrors>({})
+   const [isSubmitting, setIsSubmitting] = useState(false)
+   const [submitError, setSubmitError] = useState<string | null>(null)
+
+   // Re-seed the form every time the dialog opens, so stale state from a
+   // previous edit never leaks into a subsequent create (or vice versa).
+   useEffect(() => {
+      if (!open) return
+
+      if (mode === 'edit' && initialData) {
+         setForm({
+            type: initialData.type,
+            price: String(initialData.price),
+            description: initialData.description,
+            maxPersons: String(initialData.maxPersons),
+            isAvailable: initialData.isAvailable,
+            isFeatured: initialData.isFeatured ?? false,
+            sortOrder: String(initialData.sortOrder ?? 0),
+         })
+         setInclusions(
+            initialData.inclusion.length > 0
+               ? initialData.inclusion.map((item) => createInclusionField(item))
+               : [createInclusionField()],
+         )
+      } else {
+         setForm(EMPTY_FORM)
+         setInclusions([createInclusionField()])
+      }
+
+      setErrors({})
+      setSubmitError(null)
+   }, [open, mode, initialData])
+
+   const handleInclusionChange = (id: string, value: string) => {
+      setInclusions((prev) => prev.map((field) => (field.id === id ? { ...field, value } : field)))
+   }
+
+   const handleAddInclusion = () => {
+      setInclusions((prev) => [...prev, createInclusionField()])
+   }
+
+   const handleRemoveInclusion = (id: string) => {
+      setInclusions((prev) => (prev.length > 1 ? prev.filter((field) => field.id !== id) : prev))
+   }
+
+   const validate = (): boolean => {
+      const nextErrors: FormErrors = {}
+      const priceValue = Number(form.price)
+      const maxPersonsValue = Number(form.maxPersons)
+
+      if (!form.type.trim()) nextErrors.type = 'Package type is required.'
+      if (!form.price || Number.isNaN(priceValue) || priceValue <= 0) {
+         nextErrors.price = 'Enter a valid price greater than 0.'
+      }
+      if (!form.description.trim()) nextErrors.description = 'Description is required.'
+      if (!form.maxPersons || !Number.isInteger(maxPersonsValue) || maxPersonsValue < 1) {
+         nextErrors.maxPersons = 'Enter a valid whole number of at least 1.'
+      }
+      // FIX (Bug 5)
+      const sortOrderValue = Number(form.sortOrder)
+      if (form.sortOrder === '' || !Number.isInteger(sortOrderValue) || sortOrderValue < 0 || sortOrderValue > 999) {
+         nextErrors.sortOrder = 'Enter a whole number from 0 to 999.'
+      }
+
+      setErrors(nextErrors)
+      return Object.keys(nextErrors).length === 0
+   }
+
+   const handleSubmit = async (event: FormEvent) => {
+      event.preventDefault()
+      if (!validate()) return
+
+      const cleanedInclusions = inclusions
+         .map((field) => field.value.trim())
+         .filter((value) => value.length > 0)
+
+      const payload: CreatePackageDto | UpdatePackageDto = {
+         type: form.type.trim(),
+         price: Number(form.price),
+         description: form.description.trim(),
+         inclusion: cleanedInclusions,
+         maxPersons: Number(form.maxPersons),
+         isFeatured: form.isFeatured, // FIX (Bug 5)
+         sortOrder: Number(form.sortOrder),
+         ...(mode === 'edit' ? { isAvailable: form.isAvailable } : {}),
+      }
+
+      setIsSubmitting(true)
+      setSubmitError(null)
+      try {
+         await onSubmit(payload)
+         onOpenChange(false)
+      } catch {
+         setSubmitError('Something went wrong while saving the package. Please try again.')
+      } finally {
+         setIsSubmitting(false)
+      }
+   }
 
    return (
-      <footer className="bg-[#203b62] text-white">
-         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
-               <div className="justify-items-center">
-                  <h3 className="text-sm font-bold tracking-[0.14em] text-white">
-                     PIXEL HOUSE STUDIO
-                  </h3>
-                  <p className="mt-4 text-sm leading-6 text-slate-300">
-                     Capturing life's most precious moments with professional quality and creative vision.
-                  </p>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+               <DialogTitle>{mode === 'create' ? 'Add Package' : 'Edit Package'}</DialogTitle>
+               <DialogDescription>
+                  {mode === 'create'
+                     ? 'Fill in the details to create a new package.'
+                     : 'Update the details for this package.'}
+               </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+               <div className="space-y-2">
+                  <Label htmlFor="type">Package Type</Label>
+                  <Input
+                     id="type"
+                     value={form.type}
+                     onChange={(e) => setForm((prev) => ({ ...prev, type: e.target.value }))}
+                     placeholder="e.g. Solo Session"
+                  />
+                  {errors.type && <p className="text-sm text-red-500">{errors.type}</p>}
                </div>
 
-               <div className="justify-items-center">
-                  <h3 className="text-sm font-bold tracking-[0.14em] text-white">
-                     QUICK LINKS
-                  </h3>
-                  <ul className="mt-4 space-y-1">
-                     {quickLinks.map((link) => (
-                        <li key={link.label}>
-                           <Link
-                              to={link.href}
-                              reloadDocument
-                              className="text-sm text-slate-300 transition hover:text-white"
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                     <Label htmlFor="price">Price (PHP)</Label>
+                     <Input
+                        id="price"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={form.price}
+                        onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
+                        placeholder="0.00"
+                     />
+                     {errors.price && <p className="text-sm text-red-500">{errors.price}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                     <Label htmlFor="maxPersons">Max Persons</Label>
+                     <Input
+                        id="maxPersons"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={form.maxPersons}
+                        onChange={(e) => setForm((prev) => ({ ...prev, maxPersons: e.target.value }))}
+                        placeholder="1"
+                     />
+                     {errors.maxPersons && <p className="text-sm text-red-500">{errors.maxPersons}</p>}
+                  </div>
+               </div>
+
+               <div className="space-y-2">
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                     id="description"
+                     value={form.description}
+                     onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+                     placeholder="Describe what this package offers"
+                     rows={3}
+                  />
+                  {errors.description && <p className="text-sm text-red-500">{errors.description}</p>}
+               </div>
+
+               <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                     <Label>Inclusions</Label>
+                     <Button type="button" variant="ghost" size="sm" onClick={handleAddInclusion}>
+                        <Plus className="mr-1 h-4 w-4" />
+                        Add
+                     </Button>
+                  </div>
+                  <div className="space-y-2">
+                     {inclusions.map((field) => (
+                        <div key={field.id} className="flex items-center gap-2">
+                           <Input
+                              value={field.value}
+                              onChange={(e) => handleInclusionChange(field.id, e.target.value)}
+                              placeholder="e.g. 5 printed photos"
+                           />
+                           <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleRemoveInclusion(field.id)}
+                              disabled={inclusions.length === 1}
                            >
-                              {link.label}
-                           </Link>
-                        </li>
-                     ))}
-                  </ul>
-               </div>
-
-               <div className="justify-items-center">
-                  <h3 className="text-sm font-bold tracking-[0.14em] text-white">
-                     LOCATION
-                  </h3>
-                  <div className="mt-4 flex items-start gap-2 text-sm leading-6 text-slate-300 px-10">
-                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
-                     <span>Tomas Claudio Street, Bagsakan ni Edad, Dipolog City ZDN</span>
-                  </div>
-               </div>
-
-               <div className="justify-items-center">
-                  <h3 className="text-sm font-bold tracking-[0.14em] text-white">
-                     CONNECT WITH US
-                  </h3>
-                  <div className="mt-4 flex items-center gap-3">
-                     {socialLinks.map((social) => (
-                        <SocialIcon
-                           key={social.label}
-                           url={social.url}
-                           href={social.href}
-                           target="_blank"
-                           rel="noreferrer"
-                           aria-label={social.label}
-                           bgColor="rgba(255, 255, 255, 0.1)"
-                           fgColor="currentColor"
-                           style={{ width: 36, height: 36 }}
-                           className="text-white transition hover:text-orange-400"
-                        />
+                              <X className="h-4 w-4" />
+                           </Button>
+                        </div>
                      ))}
                   </div>
                </div>
-            </div>
 
-            <div className="mt-12 border-t border-white/10 pt-6 text-center">
-               <p className="text-xs text-slate-400">
-                  © {currentYear} Pixel House Studio. All rights reserved.
-               </p>
-               <p className="mt-1 text-xs text-slate-400">
-                  Developed by:{' '}
-                  <span className="font-semibold text-slate-300">JanjanGwapo</span>
-               </p>
-            </div>
-         </div>
-      </footer >
+               {/* FIX (Bug 5): display order and "Most Popular" controls */}
+               <div className="space-y-2">
+                  <Label htmlFor="sortOrder">Display Order</Label>
+                  <Input
+                     id="sortOrder"
+                     type="number"
+                     min="0"
+                     max="999"
+                     step="1"
+                     value={form.sortOrder}
+                     onChange={(e) => setForm((prev) => ({ ...prev, sortOrder: e.target.value }))}
+                     placeholder="0"
+                  />
+                  <p className="text-sm text-slate-500">Lower numbers show first on the Home page.</p>
+                  {errors.sortOrder && <p className="text-sm text-red-500">{errors.sortOrder}</p>}
+               </div>
+
+               <div className="flex items-center justify-between rounded-lg border p-3">
+                  <div>
+                     <Label htmlFor="isFeatured">Featured (Most Popular)</Label>
+                     <p className="text-sm text-slate-500">Shown as the big "Most Popular" card. Only one package can be featured.</p>
+                  </div>
+                  <Switch
+                     id="isFeatured"
+                     checked={form.isFeatured}
+                     onCheckedChange={(checked) => setForm((prev) => ({ ...prev, isFeatured: checked }))}
+                  />
+               </div>
+
+               {mode === 'edit' && (
+                  <div className="flex items-center justify-between rounded-lg border p-3">
+                     <div>
+                        <Label htmlFor="isAvailable">Available for booking</Label>
+                        <p className="text-sm text-slate-500">Toggle off to hide this package from clients.</p>
+                     </div>
+                     <Switch
+                        id="isAvailable"
+                        checked={form.isAvailable}
+                        onCheckedChange={(checked) => setForm((prev) => ({ ...prev, isAvailable: checked }))}
+                     />
+                  </div>
+               )}
+
+               {submitError && <p className="text-sm text-red-500">{submitError}</p>}
+
+               <DialogFooter>
+                  <Button
+                     type="button"
+                     variant="outline"
+                     onClick={() => onOpenChange(false)}
+                     disabled={isSubmitting}
+                  >
+                     Cancel
+                  </Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                     {isSubmitting ? 'Saving...' : mode === 'create' ? 'Create Package' : 'Save Changes'}
+                  </Button>
+               </DialogFooter>
+            </form>
+         </DialogContent>
+      </Dialog>
    )
 }
 </file>
@@ -5529,147 +5282,95 @@ export function useDashboard(): UseDashboardResult {
 }
 </file>
 
-<file path="src/pages/admin/Packages.tsx">
-import { useState } from 'react'
-import { AlertCircle, Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import {
-   AlertDialog,
-   AlertDialogAction,
-   AlertDialogCancel,
-   AlertDialogContent,
-   AlertDialogDescription,
-   AlertDialogFooter,
-   AlertDialogHeader,
-   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import AdminLayout from '@/layout/AdminLayout'
-import PackageCard from '@/components/packages/PackageCard'
-import PackageFormDialog from '@/components/packages/PackageFormDialog'
-import { usePackages } from '@/hooks/useManagePackages'
-import type { GetPackageDto } from '@/types/packages/GetPackageDto'
-import type { CreatePackageDto } from '@/types/packages/CreatePackageDto'
-import type { UpdatePackageDto } from '@/types/packages/UpdatePackageDto'
+<file path="src/hooks/usePackages.ts">
+import { useEffect, useMemo, useState } from "react";
+import { getAllPackages } from "@/services/packages.service.ts";
+import type { GetPackageDto } from "@/types/packages/GetPackageDto";
 
-export default function ManagePackages() {
-   const { packages, isLoading, error, addPackage, editPackage, removePackage } = usePackages()
+const DEFAULT_VISIBLE_COUNT = 3;
 
-   const [formOpen, setFormOpen] = useState(false)
-   const [formMode, setFormMode] = useState<'create' | 'edit'>('create')
-   const [selectedPackage, setSelectedPackage] = useState<GetPackageDto | undefined>(undefined)
+type UsePackagesResult = {
+   isLoading: boolean;
+   error: string | null;
+   featuredPackage: GetPackageDto | undefined;
+   compactPackages: GetPackageDto[];
+   morePackages: GetPackageDto[];
+   refetch: () => void;
+};
 
-   const [deleteTarget, setDeleteTarget] = useState<GetPackageDto | null>(null)
-   const [isDeleting, setIsDeleting] = useState(false)
-   const [deleteError, setDeleteError] = useState<string | null>(null)
+export function usePackages(): UsePackagesResult {
+   const [allPackages, setAllPackages] = useState<GetPackageDto[]>([]);
+   const [isLoading, setIsLoading] = useState(true);
+   const [error, setError] = useState<string | null>(null);
+   const [refetchToken, setRefetchToken] = useState(0);
 
-   const openCreateForm = () => {
-      setFormMode('create')
-      setSelectedPackage(undefined)
-      setFormOpen(true)
-   }
+   useEffect(() => {
+      let isCancelled = false;
 
-   const openEditForm = (pkg: GetPackageDto) => {
-      setFormMode('edit')
-      setSelectedPackage(pkg)
-      setFormOpen(true)
-   }
+      async function fetchPackages() {
+         setIsLoading(true);
+         setError(null);
 
-   const handleFormSubmit = async (dto: CreatePackageDto | UpdatePackageDto) => {
-      if (formMode === 'create') {
-         await addPackage(dto as CreatePackageDto)
-      } else if (selectedPackage) {
-         await editPackage(selectedPackage.id, dto)
+         try {
+            const data = await getAllPackages();
+
+            if (!isCancelled) {
+               setAllPackages(data);
+            }
+         } catch {
+            if (!isCancelled) {
+               setError(
+                  "We couldn't load our packages right now. Please try again.",
+               );
+            }
+         } finally {
+            if (!isCancelled) {
+               setIsLoading(false);
+            }
+         }
       }
+
+      fetchPackages();
+
+      return () => {
+         isCancelled = true;
+      };
+   }, [refetchToken]);
+
+   const { featuredPackage, compactPackages, morePackages } = useMemo(() => {
+      // FIX (Bug 5): order by the admin's display order (ID breaks ties)
+      const availablePackages = allPackages
+         .filter((pkg) => pkg.isAvailable)
+         .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.id - b.id);
+
+      // FIX (Bug 5): the featured package is the big card wherever it sits in the order.
+      // With none featured, fall back to the old behaviour (last of the first three).
+      const featured =
+         availablePackages.find((pkg) => pkg.isFeatured) ??
+         availablePackages[Math.min(DEFAULT_VISIBLE_COUNT, availablePackages.length) - 1];
+
+      const otherPackages = availablePackages.filter((pkg) => pkg.id !== featured?.id);
+      const compactCount = featured ? DEFAULT_VISIBLE_COUNT - 1 : DEFAULT_VISIBLE_COUNT;
+
+      return {
+         featuredPackage: featured,
+         compactPackages: otherPackages.slice(0, compactCount),
+         morePackages: otherPackages.slice(compactCount),
+      };
+   }, [allPackages]);
+
+   function refetch() {
+      setRefetchToken((prev) => prev + 1);
    }
 
-   const confirmDelete = async () => {
-      if (!deleteTarget) return
-      setIsDeleting(true)
-      setDeleteError(null)
-      try {
-         await removePackage(deleteTarget.id)
-         setDeleteTarget(null)
-      } catch {
-         setDeleteError('Failed to delete this package. Please try again.')
-      } finally {
-         setIsDeleting(false)
-      }
-   }
-
-   return (
-      <AdminLayout>
-         <div className="mb-6 flex items-center justify-between">
-            <div>
-               <h1 className="text-2xl font-bold text-slate-800">Manage Packages</h1>
-               <p className="text-slate-500">Create, update, and manage your studio packages.</p>
-            </div>
-            <Button onClick={openCreateForm} className="bg-[#ff6b2d] hover:bg-[#e85f27]">
-               <Plus className="mr-2 h-4 w-4" />
-               Add Package
-            </Button>
-         </div>
-
-         {error && (
-            <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
-               <AlertCircle className="h-4 w-4" />
-               {error}
-            </div>
-         )}
-
-         {isLoading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-               {Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton key={i} className="h-72 rounded-xl" />
-               ))}
-            </div>
-         ) : packages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-16 text-center text-slate-500">
-               <p className="mb-3">No packages yet.</p>
-               <Button variant="outline" onClick={openCreateForm}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create your first package
-               </Button>
-            </div>
-         ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-               {packages.map((pkg) => (
-                  <PackageCard key={pkg.id} pkg={pkg} onEdit={openEditForm} onDelete={setDeleteTarget} />
-               ))}
-            </div>
-         )}
-
-         <PackageFormDialog
-            open={formOpen}
-            onOpenChange={setFormOpen}
-            mode={formMode}
-            initialData={selectedPackage}
-            onSubmit={handleFormSubmit}
-         />
-
-         <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-            <AlertDialogContent>
-               <AlertDialogHeader>
-                  <AlertDialogTitle>Delete "{deleteTarget?.type}"?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                     This will permanently remove this package. This action cannot be undone.
-                  </AlertDialogDescription>
-               </AlertDialogHeader>
-               {deleteError && <p className="text-sm text-red-500">{deleteError}</p>}
-               <AlertDialogFooter>
-                  <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                     onClick={confirmDelete}
-                     disabled={isDeleting}
-                     className="bg-red-600 hover:bg-red-700"
-                  >
-                     {isDeleting ? 'Deleting...' : 'Delete'}
-                  </AlertDialogAction>
-               </AlertDialogFooter>
-            </AlertDialogContent>
-         </AlertDialog>
-      </AdminLayout >
-   )
+   return {
+      isLoading,
+      error,
+      featuredPackage,
+      compactPackages,
+      morePackages,
+      refetch,
+   };
 }
 </file>
 
@@ -5843,6 +5544,57 @@ export default function PortfolioHome() {
          </main>
       </HomeLayout>
    )
+}
+</file>
+
+<file path="src/services/packages.service.ts">
+import api from "./api";
+import type { GetPackageDto } from "@/types/packages/GetPackageDto";
+import type { CreatePackageDto } from "@/types/packages/CreatePackageDto";
+import type { UpdatePackageDto } from "@/types/packages/UpdatePackageDto";
+import type { UpdatePackageAvailabilityDto } from "@/types/packages/UpdatePackageAvailabilityDto";
+import type { DeletePackageResultDto } from "@/types/packages/DeletePackageResultDto";
+
+export async function getAllPackages(): Promise<GetPackageDto[]> {
+   const response = await api.get<GetPackageDto[]>("/packages");
+   return response.data;
+}
+
+export async function getPackageById(id: number): Promise<GetPackageDto> {
+   const response = await api.get<GetPackageDto>(`/packages/${id}`);
+   return response.data;
+}
+
+export async function createPackage(
+   dto: CreatePackageDto,
+): Promise<GetPackageDto> {
+   const response = await api.post<GetPackageDto>("/packages/create", dto);
+   return response.data;
+}
+
+export async function updatePackage(
+   id: number,
+   dto: UpdatePackageDto,
+): Promise<GetPackageDto> {
+   const response = await api.put<GetPackageDto>(`/packages/update/${id}`, dto);
+   return response.data;
+}
+
+export async function updatePackageAvailability(
+   id: number,
+   dto: UpdatePackageAvailabilityDto,
+): Promise<GetPackageDto> {
+   const response = await api.patch<GetPackageDto>(
+      `/packages/availability/${id}`,
+      dto,
+   );
+   return response.data;
+}
+
+// FIX (Bug 4): returns whether the package was deleted or archived
+export async function deletePackage(id: number): Promise<DeletePackageResultDto> {
+   const response = await api.delete<DeletePackageResultDto>(`/packages/delete/${id}`);
+   return response.data;
 }
 </file>
 
@@ -6046,6 +5798,31 @@ export async function deletePortfolio(id: number): Promise<void> {
 }
 </file>
 
+<file path="src/types/packages/CreatePackageDto.ts">
+export type CreatePackageDto = {
+   type: string;
+   price: number;
+   description: string;
+   inclusion: string[];
+   maxPersons: number;
+   isFeatured?: boolean; // FIX (Bug 5)
+   sortOrder?: number;   // FIX (Bug 5)
+};
+</file>
+
+<file path="src/types/packages/UpdatePackageDto.ts">
+export type UpdatePackageDto = {
+   type?: string;
+   price?: number;
+   description?: string;
+   inclusion?: string[];
+   maxPersons?: number;
+   isAvailable?: boolean;
+   isFeatured?: boolean; // FIX (Bug 5)
+   sortOrder?: number;   // FIX (Bug 5)
+};
+</file>
+
 <file path="src/types/portfolios/CreatePortfolioDto.ts">
 export type CreatePortfolioDto = {
    title: string;
@@ -6145,6 +5922,230 @@ export default defineConfig({
       },
    },
 });
+</file>
+
+<file path="src/components/Footer/Footer.tsx">
+import { SocialIcon } from 'react-social-icons'
+import { MapPin } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import type { ReactNode } from 'react'
+
+type QuickLink = {
+   label: string
+   href: string
+}
+
+type SocialLink = {
+   label: string
+   href: string
+   url: string
+   icon: ReactNode
+}
+
+const quickLinks: QuickLink[] = [
+   { label: 'Home', href: '/' },
+   { label: 'Book Now', href: '/book-appointments' }, // FIX (Bug 2): was '/book', which has no route
+   { label: 'Portfolio', href: '/portfolio' },
+   { label: 'Contact Us', href: '/contact' },
+]
+
+const socialLinks: SocialLink[] = [
+   { label: 'Facebook', href: 'https://www.facebook.com/PixelHousePolanco', url: 'https://facebook.com', icon: <SocialIcon url="https://facebook.com" bgColor='transparent' /> },
+   { label: 'Instagram', href: 'https://www.instagram.com/pixelhousestudioph/', url: 'https://instagram.com', icon: <SocialIcon url="https://instagram.com" bgColor='transparent' /> }
+]
+
+export default function Footer() {
+   const currentYear = new Date().getFullYear()
+
+   return (
+      <footer className="bg-[#203b62] text-white">
+         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+               <div className="justify-items-center">
+                  <h3 className="text-sm font-bold tracking-[0.14em] text-white">
+                     PIXEL HOUSE STUDIO
+                  </h3>
+                  <p className="mt-4 text-sm leading-6 text-slate-300">
+                     Capturing life's most precious moments with professional quality and creative vision.
+                  </p>
+               </div>
+
+               <div className="justify-items-center">
+                  <h3 className="text-sm font-bold tracking-[0.14em] text-white">
+                     QUICK LINKS
+                  </h3>
+                  <ul className="mt-4 space-y-1">
+                     {quickLinks.map((link) => (
+                        <li key={link.label}>
+                           <Link
+                              to={link.href}
+                              reloadDocument
+                              className="text-sm text-slate-300 transition hover:text-white"
+                           >
+                              {link.label}
+                           </Link>
+                        </li>
+                     ))}
+                  </ul>
+               </div>
+
+               <div className="justify-items-center">
+                  <h3 className="text-sm font-bold tracking-[0.14em] text-white">
+                     LOCATION
+                  </h3>
+                  <div className="mt-4 flex items-start gap-2 text-sm leading-6 text-slate-300 px-10">
+                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
+                     <span>Tomas Claudio Street, Bagsakan ni Edad, Dipolog City ZDN</span>
+                  </div>
+               </div>
+
+               <div className="justify-items-center">
+                  <h3 className="text-sm font-bold tracking-[0.14em] text-white">
+                     CONNECT WITH US
+                  </h3>
+                  <div className="mt-4 flex items-center gap-3">
+                     {socialLinks.map((social) => (
+                        <SocialIcon
+                           key={social.label}
+                           url={social.url}
+                           href={social.href}
+                           target="_blank"
+                           rel="noreferrer"
+                           aria-label={social.label}
+                           bgColor="rgba(255, 255, 255, 0.1)"
+                           fgColor="currentColor"
+                           style={{ width: 36, height: 36 }}
+                           className="text-white transition hover:text-orange-400"
+                        />
+                     ))}
+                  </div>
+               </div>
+            </div>
+
+            <div className="mt-12 border-t border-white/10 pt-6 text-center">
+               <p className="text-xs text-slate-400">
+                  © {currentYear} Pixel House Studio. All rights reserved.
+               </p>
+               <p className="mt-1 text-xs text-slate-400">
+                  Developed by:{' '}
+                  <span className="font-semibold text-slate-300">JanjanGwapo</span>
+               </p>
+            </div>
+         </div>
+      </footer >
+   )
+}
+</file>
+
+<file path="src/hooks/useManagePackages.ts">
+import { useCallback, useEffect, useState } from "react";
+import type { GetPackageDto } from "@/types/packages/GetPackageDto";
+import type { CreatePackageDto } from "@/types/packages/CreatePackageDto";
+import type { UpdatePackageDto } from "@/types/packages/UpdatePackageDto";
+import type { DeletePackageResultDto } from "@/types/packages/DeletePackageResultDto";
+import {
+   getAllPackages,
+   createPackage,
+   updatePackage,
+   deletePackage,
+} from "@/services/packages.service.ts";
+
+type UsePackagesResult = {
+   packages: GetPackageDto[];
+   isLoading: boolean;
+   error: string | null;
+   refetch: () => Promise<void>;
+   addPackage: (dto: CreatePackageDto) => Promise<GetPackageDto>;
+   editPackage: (id: number, dto: UpdatePackageDto) => Promise<GetPackageDto>;
+   removePackage: (id: number) => Promise<DeletePackageResultDto>;
+};
+
+// FIX (Bug 5): sort by the admin's display order, then by ID
+function sortPackages(list: GetPackageDto[]): GetPackageDto[] {
+   return [...list].sort(
+      (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.id - b.id,
+   );
+}
+
+export function usePackages(): UsePackagesResult {
+   const [packages, setPackages] = useState<GetPackageDto[]>([]);
+   const [isLoading, setIsLoading] = useState(true);
+   const [error, setError] = useState<string | null>(null);
+
+   const fetchPackages = useCallback(async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+         const data = await getAllPackages();
+         setPackages(sortPackages(data));
+      } catch {
+         setError("Failed to load packages. Please try again.");
+      } finally {
+         setIsLoading(false);
+      }
+   }, []);
+
+   useEffect(() => {
+      fetchPackages();
+   }, [fetchPackages]);
+
+   const addPackage = useCallback(async (dto: CreatePackageDto) => {
+      const created = await createPackage(dto);
+      // FIX (Bug 5): keep one featured package and the chosen order
+      setPackages((prev) =>
+         sortPackages([
+            ...(created.isFeatured ? prev.map((p) => ({ ...p, isFeatured: false })) : prev),
+            created,
+         ]),
+      );
+      return created;
+   }, []);
+
+   const editPackage = useCallback(
+      async (id: number, dto: UpdatePackageDto) => {
+         const updated = await updatePackage(id, dto);
+         // FIX (Bug 5): keep one featured package and the chosen order
+         setPackages((prev) =>
+            sortPackages(
+               prev.map((p) =>
+                  p.id === id
+                     ? updated
+                     : updated.isFeatured
+                        ? { ...p, isFeatured: false }
+                        : p,
+               ),
+            ),
+         );
+         return updated;
+      },
+      [],
+   );
+
+   const removePackage = useCallback(async (id: number) => {
+      const result = await deletePackage(id);
+
+      // FIX (Bug 4): an archived package stays in the list, marked Unavailable
+      if (result.archived) {
+         setPackages((prev) =>
+            prev.map((p) => (p.id === id ? { ...p, isAvailable: false } : p)),
+         );
+      } else {
+         setPackages((prev) => prev.filter((p) => p.id !== id));
+      }
+
+      return result;
+   }, []);
+
+   return {
+      packages,
+      isLoading,
+      error,
+      refetch: fetchPackages,
+      addPackage,
+      editPackage,
+      removePackage,
+   };
+}
 </file>
 
 <file path="src/pages/admin/Dashboard.tsx">
@@ -6354,6 +6355,179 @@ export default function Dashboard() {
          </div>
       </AdminLayout>
    );
+}
+</file>
+
+<file path="src/pages/admin/Packages.tsx">
+import { useState } from 'react'
+import { AlertCircle, CheckCircle2, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+   AlertDialog,
+   AlertDialogAction,
+   AlertDialogCancel,
+   AlertDialogContent,
+   AlertDialogDescription,
+   AlertDialogFooter,
+   AlertDialogHeader,
+   AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import AdminLayout from '@/layout/AdminLayout'
+import PackageCard from '@/components/packages/PackageCard'
+import PackageFormDialog from '@/components/packages/PackageFormDialog'
+import { usePackages } from '@/hooks/useManagePackages'
+import type { GetPackageDto } from '@/types/packages/GetPackageDto'
+import type { CreatePackageDto } from '@/types/packages/CreatePackageDto'
+import type { UpdatePackageDto } from '@/types/packages/UpdatePackageDto'
+
+export default function ManagePackages() {
+   const { packages, isLoading, error, addPackage, editPackage, removePackage } = usePackages()
+
+   const [formOpen, setFormOpen] = useState(false)
+   const [formMode, setFormMode] = useState<'create' | 'edit'>('create')
+   const [selectedPackage, setSelectedPackage] = useState<GetPackageDto | undefined>(undefined)
+
+   const [deleteTarget, setDeleteTarget] = useState<GetPackageDto | null>(null)
+   const [isDeleting, setIsDeleting] = useState(false)
+   const [deleteError, setDeleteError] = useState<string | null>(null)
+   // FIX (Bug 4): tells the admin whether the package was deleted or archived
+   const [deleteNotice, setDeleteNotice] = useState<{ archived: boolean; text: string } | null>(null)
+
+   const openCreateForm = () => {
+      setFormMode('create')
+      setSelectedPackage(undefined)
+      setFormOpen(true)
+   }
+
+   const openEditForm = (pkg: GetPackageDto) => {
+      setFormMode('edit')
+      setSelectedPackage(pkg)
+      setFormOpen(true)
+   }
+
+   const handleFormSubmit = async (dto: CreatePackageDto | UpdatePackageDto) => {
+      if (formMode === 'create') {
+         await addPackage(dto as CreatePackageDto)
+      } else if (selectedPackage) {
+         await editPackage(selectedPackage.id, dto)
+      }
+   }
+
+   const confirmDelete = async () => {
+      if (!deleteTarget) return
+      setIsDeleting(true)
+      setDeleteError(null)
+      setDeleteNotice(null)
+      try {
+         const result = await removePackage(deleteTarget.id)
+         setDeleteNotice({ archived: result.archived, text: result.message })
+         setDeleteTarget(null)
+      } catch {
+         setDeleteError('Failed to delete this package. Please try again.')
+      } finally {
+         setIsDeleting(false)
+      }
+   }
+
+   return (
+      <AdminLayout>
+         <div className="mb-6 flex items-center justify-between">
+            <div>
+               <h1 className="text-2xl font-bold text-slate-800">Manage Packages</h1>
+               <p className="text-slate-500">Create, update, and manage your studio packages.</p>
+            </div>
+            <Button onClick={openCreateForm} className="bg-[#ff6b2d] hover:bg-[#e85f27]">
+               <Plus className="mr-2 h-4 w-4" />
+               Add Package
+            </Button>
+         </div>
+
+         {error && (
+            <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+               <AlertCircle className="h-4 w-4" />
+               {error}
+            </div>
+         )}
+
+         {deleteNotice && (
+            <div
+               className={`mb-4 flex items-start gap-2 rounded-lg border p-3 text-sm ${deleteNotice.archived
+                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  }`}
+            >
+               {deleteNotice.archived ? (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+               ) : (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+               )}
+               <span className="flex-1">{deleteNotice.text}</span>
+               <button
+                  type="button"
+                  onClick={() => setDeleteNotice(null)}
+                  className="text-xs font-semibold opacity-70 hover:opacity-100"
+               >
+                  Dismiss
+               </button>
+            </div>
+         )}
+
+         {isLoading ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+               {Array.from({ length: 6 }).map((_, i) => (
+                  <Skeleton key={i} className="h-72 rounded-xl" />
+               ))}
+            </div>
+         ) : packages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-16 text-center text-slate-500">
+               <p className="mb-3">No packages yet.</p>
+               <Button variant="outline" onClick={openCreateForm}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create your first package
+               </Button>
+            </div>
+         ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+               {packages.map((pkg) => (
+                  <PackageCard key={pkg.id} pkg={pkg} onEdit={openEditForm} onDelete={setDeleteTarget} />
+               ))}
+            </div>
+         )}
+
+         <PackageFormDialog
+            open={formOpen}
+            onOpenChange={setFormOpen}
+            mode={formMode}
+            initialData={selectedPackage}
+            onSubmit={handleFormSubmit}
+         />
+
+         <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+            <AlertDialogContent>
+               <AlertDialogHeader>
+                  <AlertDialogTitle>Delete "{deleteTarget?.type}"?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                     If any booking uses this package, it will be marked as Unavailable instead
+                     (hidden from customers) so past bookings and sales stay correct. Otherwise it
+                     will be permanently removed.
+                  </AlertDialogDescription>
+               </AlertDialogHeader>
+               {deleteError && <p className="text-sm text-red-500">{deleteError}</p>}
+               <AlertDialogFooter>
+                  <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                     onClick={confirmDelete}
+                     disabled={isDeleting}
+                     className="bg-red-600 hover:bg-red-700"
+                  >
+                     {isDeleting ? 'Deleting...' : 'Delete'}
+                  </AlertDialogAction>
+               </AlertDialogFooter>
+            </AlertDialogContent>
+         </AlertDialog>
+      </AdminLayout >
+   )
 }
 </file>
 
@@ -7302,7 +7476,8 @@ export default function Booking() {
 
             if (!isCancelled) {
                setAppointments(result);
-               setMessage(null);
+               // FIX (Bug 3): removed setMessage(null) here. It cleared the success
+               // alert as soon as the table reloaded after confirm/reject/edit/delete.
             }
          } catch {
             if (!isCancelled) {
@@ -7372,6 +7547,20 @@ export default function Booking() {
    async function refetch() {
       setRefreshToken((current) => current + 1);
    }
+
+   // FIX (Bug 3): the Refresh button clears old alerts; actions keep theirs
+   function handleManualRefresh() {
+      setMessage(null);
+      refetch();
+   }
+
+   // FIX (Bug 3): hide the success alert by itself after 5 seconds
+   useEffect(() => {
+      if (!message) return;
+
+      const timer = window.setTimeout(() => setMessage(null), 5000);
+      return () => window.clearTimeout(timer);
+   }, [message]);
 
    function handleSort(key: SortKey) {
       setSortConfig((current) => {
@@ -7515,7 +7704,7 @@ export default function Booking() {
                <Button
                   variant="outline"
                   className="rounded-full border-slate-200 bg-white"
-                  onClick={refetch}
+                  onClick={handleManualRefresh}
                   disabled={isLoading || isRefreshing}
                >
                   {isRefreshing ? (
@@ -8714,156 +8903,6 @@ export default function LoginPage() {
 }
 </file>
 
-<file path="src/layout/AdminLayout.tsx">
-import { useState, type ReactNode } from 'react'
-import {
-   LayoutDashboard,
-   Calendar,
-   BookOpen,
-   LogOut,
-   Package,
-   Book,
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import pixelHouseLogo from '@/assets/pixelhouselogo.jpg'
-import { useAuth } from '@/hooks/useAuth'
-import ProtectedRoute from '@/routes/ProtectedRoutes'
-
-type ALProps = {
-   children: ReactNode
-}
-
-const navItems = [
-   {
-      label: 'Dashboard',
-      icon: LayoutDashboard,
-      href: '/admin/dashboard',
-   },
-   {
-      label: 'Bookings',
-      icon: BookOpen,
-      href: '/admin/bookings'
-   },
-   {
-      label: 'Calendar',
-      icon: Calendar,
-      href: '/admin/calendar'
-   },
-   {
-      label: 'Manage Packages',
-      icon: Package,
-      href: '/admin/packages'
-   },
-   {
-      label: 'Manage Portfolio',
-      icon: Book,
-      href: '/admin/manage-portfolio'
-   },
-]
-
-function AdminLayoutContent({ children }: ALProps) {
-   const { logout } = useAuth()
-   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-
-   const handleLogout = () => {
-      logout()
-   }
-
-   return (
-      <div className="flex h-screen bg-slate-100 overflow-hidden">
-         {/* Sidebar */}
-         <div className={`
-        fixed inset-y-0 left-0 z-50 w-72 bg-[#1e2a44] text-white transition-transform duration-300
-        md:relative md:translate-x-0
-        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-      `}>
-            <div className="flex h-full flex-col">
-               {/* Logo/Header */}
-               <div className="flex items-center gap-3 border-b border-white/10 px-6 py-6">
-                  <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white/10">
-                     <img
-                        src={pixelHouseLogo}
-                        alt="Pixel House Studio"
-                        className="h-9 w-9 object-contain"
-                     />
-                  </div>
-                  <div>
-                     <div className="font-bold tracking-tight">Pixel House</div>
-                     <div className="text-xs text-slate-400">Admin Panel</div>
-                  </div>
-               </div>
-
-               {/* Navigation */}
-               <nav className="flex-1 overflow-y-auto px-3 py-6">
-                  <div className="space-y-1">
-                     {navItems.map((item) => {
-                        const Icon = item.icon
-                        const isActive = window.location.pathname === item.href
-
-                        return (
-                           <a
-                              key={item.label}
-                              href={item.href}
-                              onClick={() => setIsSidebarOpen(false)}
-                              className={`
-                      flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all
-                      ${isActive
-                                    ? 'bg-[#ff6b2d] text-white shadow-md'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                                 }
-                    `}
-                           >
-                              <Icon className="h-5 w-5" />
-                              {item.label}
-                           </a>
-                        )
-                     })}
-                  </div>
-               </nav>
-
-               {/* Logout */}
-               <div className="border-t border-white/10 p-4">
-                  <Button
-                     onClick={handleLogout}
-                     variant="ghost"
-                     className="w-full justify-start gap-3 text-slate-300 hover:bg-white/10 hover:text-white"
-                  >
-                     <LogOut className="h-5 w-5" />
-                     Logout
-                  </Button>
-               </div>
-            </div>
-         </div>
-
-         {/* Main Content Area */}
-         <div className="flex-1 flex flex-col overflow-hidden">
-
-            {/* Page Content */}
-            <main className="flex-1 overflow-auto p-6">
-               {children}
-            </main>
-         </div>
-
-         {/* Mobile Sidebar Backdrop */}
-         {isSidebarOpen && (
-            <div
-               className="fixed inset-0 bg-black/50 z-40 md:hidden"
-               onClick={() => setIsSidebarOpen(false)}
-            />
-         )}
-      </div>
-   )
-}
-
-export default function AdminLayout({ children }: ALProps) {
-   return (
-      <ProtectedRoute>
-         <AdminLayoutContent>{children}</AdminLayoutContent>
-      </ProtectedRoute>
-   )
-}
-</file>
-
 <file path="src/pages/homepage/HomePage.tsx">
 // HomePage.tsx
 import {
@@ -9183,6 +9222,189 @@ export default function HomePage() {
 }
 </file>
 
+<file path="src/layout/AdminLayout.tsx">
+import { useState, type ReactNode } from 'react'
+import {
+   LayoutDashboard,
+   Calendar,
+   BookOpen,
+   LogOut,
+   Package,
+   Book,
+   Menu,
+   X,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import pixelHouseLogo from '@/assets/pixelhouselogo.jpg'
+import { useAuth } from '@/hooks/useAuth'
+import ProtectedRoute from '@/routes/ProtectedRoutes'
+
+type ALProps = {
+   children: ReactNode
+}
+
+const navItems = [
+   {
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+      href: '/admin/dashboard',
+   },
+   {
+      label: 'Bookings',
+      icon: BookOpen,
+      href: '/admin/bookings'
+   },
+   {
+      label: 'Calendar',
+      icon: Calendar,
+      href: '/admin/calendar'
+   },
+   {
+      label: 'Manage Packages',
+      icon: Package,
+      href: '/admin/packages'
+   },
+   {
+      label: 'Manage Portfolio',
+      icon: Book,
+      href: '/admin/manage-portfolio'
+   },
+]
+
+function AdminLayoutContent({ children }: ALProps) {
+   const { logout } = useAuth()
+   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+
+   const handleLogout = () => {
+      logout()
+   }
+
+   return (
+      <div className="flex h-screen bg-slate-100 overflow-hidden">
+         {/* Sidebar */}
+         <div className={`
+        fixed inset-y-0 left-0 z-50 w-72 bg-[#1e2a44] text-white transition-transform duration-300
+        md:relative md:translate-x-0
+        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+      `}>
+            <div className="flex h-full flex-col">
+               {/* Logo/Header */}
+               <div className="flex items-center gap-3 border-b border-white/10 px-6 py-6">
+                  <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white/10">
+                     <img
+                        src={pixelHouseLogo}
+                        alt="Pixel House Studio"
+                        className="h-9 w-9 object-contain"
+                     />
+                  </div>
+                  <div className="flex-1">
+                     <div className="font-bold tracking-tight">Pixel House</div>
+                     <div className="text-xs text-slate-400">Admin Panel</div>
+                  </div>
+
+                  {/* FIX (Bug 1): close button, only shown on mobile */}
+                  <button
+                     type="button"
+                     onClick={() => setIsSidebarOpen(false)}
+                     className="flex h-9 w-9 items-center justify-center rounded-md text-slate-300 transition hover:bg-white/10 hover:text-white md:hidden"
+                     aria-label="Close menu"
+                  >
+                     <X className="h-5 w-5" />
+                  </button>
+               </div>
+
+               {/* Navigation */}
+               <nav className="flex-1 overflow-y-auto px-3 py-6">
+                  <div className="space-y-1">
+                     {navItems.map((item) => {
+                        const Icon = item.icon
+                        const isActive = window.location.pathname === item.href
+
+                        return (
+                           <a
+                              key={item.label}
+                              href={item.href}
+                              onClick={() => setIsSidebarOpen(false)}
+                              className={`
+                      flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all
+                      ${isActive
+                                    ? 'bg-[#ff6b2d] text-white shadow-md'
+                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                                 }
+                    `}
+                           >
+                              <Icon className="h-5 w-5" />
+                              {item.label}
+                           </a>
+                        )
+                     })}
+                  </div>
+               </nav>
+
+               {/* Logout */}
+               <div className="border-t border-white/10 p-4">
+                  <Button
+                     onClick={handleLogout}
+                     variant="ghost"
+                     className="w-full justify-start gap-3 text-slate-300 hover:bg-white/10 hover:text-white"
+                  >
+                     <LogOut className="h-5 w-5" />
+                     Logout
+                  </Button>
+               </div>
+            </div>
+         </div>
+
+         {/* Main Content Area */}
+         <div className="flex-1 flex flex-col overflow-hidden">
+
+            {/* FIX (Bug 1): mobile top bar with a menu button to open the sidebar */}
+            <header className="flex items-center gap-3 border-b border-white/10 bg-[#1e2a44] px-4 py-3 text-white md:hidden">
+               <button
+                  type="button"
+                  onClick={() => setIsSidebarOpen(true)}
+                  className="flex h-10 w-10 items-center justify-center rounded-md border border-white/20 transition hover:bg-white/10"
+                  aria-label="Open menu"
+                  aria-expanded={isSidebarOpen}
+               >
+                  <Menu className="h-5 w-5" />
+               </button>
+               <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-white/10">
+                  <img
+                     src={pixelHouseLogo}
+                     alt="Pixel House Studio"
+                     className="h-7 w-7 object-contain"
+                  />
+               </div>
+               <div className="font-bold tracking-tight">Pixel House Admin</div>
+            </header>
+
+            {/* Page Content */}
+            <main className="flex-1 overflow-auto p-6">
+               {children}
+            </main>
+         </div>
+
+         {/* Mobile Sidebar Backdrop */}
+         {isSidebarOpen && (
+            <div
+               className="fixed inset-0 bg-black/50 z-40 md:hidden"
+               onClick={() => setIsSidebarOpen(false)}
+            />
+         )}
+      </div>
+   )
+}
+
+export default function AdminLayout({ children }: ALProps) {
+   return (
+      <ProtectedRoute>
+         <AdminLayoutContent>{children}</AdminLayoutContent>
+      </ProtectedRoute>
+   )
+}
+</file>
+
 <file path="src/layout/HomeLayout.tsx">
 // HomeLayout.tsx
 import { useState, type ReactNode } from 'react'
@@ -9286,8 +9508,9 @@ export default function HomeLayout({ children }: HomeLayoutProps) {
                         </a>
                      ))}
 
+                     {/* FIX (Bug 2): mobile Book Now only closed the menu; now it navigates */}
                      <Button
-                        onClick={() => setIsMenuOpen(false)}
+                        onClick={() => handleNavigate('/book-appointments')}
                         className="mt-2 w-full rounded-full bg-[#ff6b2d] font-semibold text-white hover:bg-[#ff5a17]"
                      >
                         Book Now
@@ -9327,6 +9550,7 @@ import Packages from './pages/admin/Packages'
 import PortfolioHome from './pages/portfolio/PortfolioHome'
 import Portfolios from './pages/admin/Portfolios'
 import ContactUs from './pages/homepage/ContactUs'
+import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
   return (
@@ -9338,12 +9562,15 @@ export default function App() {
       <Route path="/appointment-confirmation" element={<AppointmentConfirmation />} />
       <Route path="/contact" element={<ContactUs />} />
 
-      //Adminroutes
+      {/* Admin routes */}
       <Route path="/admin/dashboard" element={<Dashboard />} />
       <Route path="/admin/bookings" element={<Booking />} />
       <Route path="/admin/calendar" element={<Calendar />} />
       <Route path="/admin/packages" element={<Packages />} />
       <Route path="/admin/manage-portfolio" element={<Portfolios />} />
+
+      {/* FIX (Bug 2): catch-all so unknown URLs show a 404 page instead of a blank screen */}
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }
