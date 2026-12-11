@@ -4,4 +4,6 @@ export type CreatePackageDto = {
    description: string;
    inclusion: string[];
    maxPersons: number;
+   isFeatured?: boolean; // FIX (Bug 5)
+   sortOrder?: number;   // FIX (Bug 5)
 };

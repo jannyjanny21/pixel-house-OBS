@@ -36,9 +36,11 @@ type FormState = {
    description: string
    maxPersons: string
    isAvailable: boolean
+   isFeatured: boolean // FIX (Bug 5)
+   sortOrder: string   // FIX (Bug 5)
 }
 
-type FormErrors = Partial<Record<'type' | 'price' | 'description' | 'maxPersons', string>>
+type FormErrors = Partial<Record<'type' | 'price' | 'description' | 'maxPersons' | 'sortOrder', string>>
 
 const EMPTY_FORM: FormState = {
    type: '',
@@ -46,6 +48,8 @@ const EMPTY_FORM: FormState = {
    description: '',
    maxPersons: '',
    isAvailable: true,
+   isFeatured: false,
+   sortOrder: '0',
 }
 
 function createInclusionField(value = ''): InclusionField {
@@ -77,6 +81,8 @@ export default function PackageFormDialog({
             description: initialData.description,
             maxPersons: String(initialData.maxPersons),
             isAvailable: initialData.isAvailable,
+            isFeatured: initialData.isFeatured ?? false,
+            sortOrder: String(initialData.sortOrder ?? 0),
          })
          setInclusions(
             initialData.inclusion.length > 0
@@ -117,6 +123,11 @@ export default function PackageFormDialog({
       if (!form.maxPersons || !Number.isInteger(maxPersonsValue) || maxPersonsValue < 1) {
          nextErrors.maxPersons = 'Enter a valid whole number of at least 1.'
       }
+      // FIX (Bug 5)
+      const sortOrderValue = Number(form.sortOrder)
+      if (form.sortOrder === '' || !Number.isInteger(sortOrderValue) || sortOrderValue < 0 || sortOrderValue > 999) {
+         nextErrors.sortOrder = 'Enter a whole number from 0 to 999.'
+      }
 
       setErrors(nextErrors)
       return Object.keys(nextErrors).length === 0
@@ -136,6 +147,8 @@ export default function PackageFormDialog({
          description: form.description.trim(),
          inclusion: cleanedInclusions,
          maxPersons: Number(form.maxPersons),
+         isFeatured: form.isFeatured, // FIX (Bug 5)
+         sortOrder: Number(form.sortOrder),
          ...(mode === 'edit' ? { isAvailable: form.isAvailable } : {}),
       }
 
@@ -245,6 +258,35 @@ export default function PackageFormDialog({
                         </div>
                      ))}
                   </div>
+               </div>
+
+               {/* FIX (Bug 5): display order and "Most Popular" controls */}
+               <div className="space-y-2">
+                  <Label htmlFor="sortOrder">Display Order</Label>
+                  <Input
+                     id="sortOrder"
+                     type="number"
+                     min="0"
+                     max="999"
+                     step="1"
+                     value={form.sortOrder}
+                     onChange={(e) => setForm((prev) => ({ ...prev, sortOrder: e.target.value }))}
+                     placeholder="0"
+                  />
+                  <p className="text-sm text-slate-500">Lower numbers show first on the Home page.</p>
+                  {errors.sortOrder && <p className="text-sm text-red-500">{errors.sortOrder}</p>}
+               </div>
+
+               <div className="flex items-center justify-between rounded-lg border p-3">
+                  <div>
+                     <Label htmlFor="isFeatured">Featured (Most Popular)</Label>
+                     <p className="text-sm text-slate-500">Shown as the big "Most Popular" card. Only one package can be featured.</p>
+                  </div>
+                  <Switch
+                     id="isFeatured"
+                     checked={form.isFeatured}
+                     onCheckedChange={(checked) => setForm((prev) => ({ ...prev, isFeatured: checked }))}
+                  />
                </div>
 
                {mode === 'edit' && (

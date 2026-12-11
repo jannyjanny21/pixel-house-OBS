@@ -53,23 +53,24 @@ export function usePackages(): UsePackagesResult {
    }, [refetchToken]);
 
    const { featuredPackage, compactPackages, morePackages } = useMemo(() => {
+      // FIX (Bug 5): order by the admin's display order (ID breaks ties)
       const availablePackages = allPackages
          .filter((pkg) => pkg.isAvailable)
-         .sort((a, b) => a.sortOrder - b.sortOrder);
+         .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.id - b.id);
 
-      const visiblePackages = availablePackages.slice(0, DEFAULT_VISIBLE_COUNT);
-      const remainingPackages = availablePackages.slice(DEFAULT_VISIBLE_COUNT);
-
+      // FIX (Bug 5): the featured package is the big card wherever it sits in the order.
+      // With none featured, fall back to the old behaviour (last of the first three).
       const featured =
-         visiblePackages.find((pkg) => pkg.isFeatured) ??
-         visiblePackages[visiblePackages.length - 1];
+         availablePackages.find((pkg) => pkg.isFeatured) ??
+         availablePackages[Math.min(DEFAULT_VISIBLE_COUNT, availablePackages.length) - 1];
 
-      const compact = visiblePackages.filter((pkg) => pkg.id !== featured?.id);
+      const otherPackages = availablePackages.filter((pkg) => pkg.id !== featured?.id);
+      const compactCount = featured ? DEFAULT_VISIBLE_COUNT - 1 : DEFAULT_VISIBLE_COUNT;
 
       return {
          featuredPackage: featured,
-         compactPackages: compact,
-         morePackages: remainingPackages,
+         compactPackages: otherPackages.slice(0, compactCount),
+         morePackages: otherPackages.slice(compactCount),
       };
    }, [allPackages]);
 

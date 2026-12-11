@@ -20,6 +20,13 @@ type UsePackagesResult = {
    removePackage: (id: number) => Promise<DeletePackageResultDto>;
 };
 
+// FIX (Bug 5): sort by the admin's display order, then by ID
+function sortPackages(list: GetPackageDto[]): GetPackageDto[] {
+   return [...list].sort(
+      (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.id - b.id,
+   );
+}
+
 export function usePackages(): UsePackagesResult {
    const [packages, setPackages] = useState<GetPackageDto[]>([]);
    const [isLoading, setIsLoading] = useState(true);
@@ -30,7 +37,7 @@ export function usePackages(): UsePackagesResult {
       setError(null);
       try {
          const data = await getAllPackages();
-         setPackages([...data].sort((a, b) => a.sortOrder - b.sortOrder));
+         setPackages(sortPackages(data));
       } catch {
          setError("Failed to load packages. Please try again.");
       } finally {
@@ -44,14 +51,31 @@ export function usePackages(): UsePackagesResult {
 
    const addPackage = useCallback(async (dto: CreatePackageDto) => {
       const created = await createPackage(dto);
-      setPackages((prev) => [...prev, created]);
+      // FIX (Bug 5): keep one featured package and the chosen order
+      setPackages((prev) =>
+         sortPackages([
+            ...(created.isFeatured ? prev.map((p) => ({ ...p, isFeatured: false })) : prev),
+            created,
+         ]),
+      );
       return created;
    }, []);
 
    const editPackage = useCallback(
       async (id: number, dto: UpdatePackageDto) => {
          const updated = await updatePackage(id, dto);
-         setPackages((prev) => prev.map((p) => (p.id === id ? updated : p)));
+         // FIX (Bug 5): keep one featured package and the chosen order
+         setPackages((prev) =>
+            sortPackages(
+               prev.map((p) =>
+                  p.id === id
+                     ? updated
+                     : updated.isFeatured
+                        ? { ...p, isFeatured: false }
+                        : p,
+               ),
+            ),
+         );
          return updated;
       },
       [],

@@ -5,4 +5,6 @@ export type UpdatePackageDto = {
    inclusion?: string[];
    maxPersons?: number;
    isAvailable?: boolean;
+   isFeatured?: boolean; // FIX (Bug 5)
+   sortOrder?: number;   // FIX (Bug 5)
 };
