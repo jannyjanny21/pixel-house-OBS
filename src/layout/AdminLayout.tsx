@@ -6,6 +6,8 @@ import {
    LogOut,
    Package,
    Book,
+   Menu,
+   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import pixelHouseLogo from '@/assets/pixelhouselogo.jpg'
@@ -70,10 +72,20 @@ function AdminLayoutContent({ children }: ALProps) {
                         className="h-9 w-9 object-contain"
                      />
                   </div>
-                  <div>
+                  <div className="flex-1">
                      <div className="font-bold tracking-tight">Pixel House</div>
                      <div className="text-xs text-slate-400">Admin Panel</div>
                   </div>
+
+                  {/* FIX (Bug 1): close button, only shown on mobile */}
+                  <button
+                     type="button"
+                     onClick={() => setIsSidebarOpen(false)}
+                     className="flex h-9 w-9 items-center justify-center rounded-md text-slate-300 transition hover:bg-white/10 hover:text-white md:hidden"
+                     aria-label="Close menu"
+                  >
+                     <X className="h-5 w-5" />
+                  </button>
                </div>
 
                {/* Navigation */}
@@ -120,6 +132,27 @@ function AdminLayoutContent({ children }: ALProps) {
 
          {/* Main Content Area */}
          <div className="flex-1 flex flex-col overflow-hidden">
+
+            {/* FIX (Bug 1): mobile top bar with a menu button to open the sidebar */}
+            <header className="flex items-center gap-3 border-b border-white/10 bg-[#1e2a44] px-4 py-3 text-white md:hidden">
+               <button
+                  type="button"
+                  onClick={() => setIsSidebarOpen(true)}
+                  className="flex h-10 w-10 items-center justify-center rounded-md border border-white/20 transition hover:bg-white/10"
+                  aria-label="Open menu"
+                  aria-expanded={isSidebarOpen}
+               >
+                  <Menu className="h-5 w-5" />
+               </button>
+               <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-white/10">
+                  <img
+                     src={pixelHouseLogo}
+                     alt="Pixel House Studio"
+                     className="h-7 w-7 object-contain"
+                  />
+               </div>
+               <div className="font-bold tracking-tight">Pixel House Admin</div>
+            </header>
 
             {/* Page Content */}
             <main className="flex-1 overflow-auto p-6">
