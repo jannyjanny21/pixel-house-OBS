@@ -299,7 +299,8 @@ export default function Booking() {
 
             if (!isCancelled) {
                setAppointments(result);
-               setMessage(null);
+               // FIX (Bug 3): removed setMessage(null) here. It cleared the success
+               // alert as soon as the table reloaded after confirm/reject/edit/delete.
             }
          } catch {
             if (!isCancelled) {
@@ -369,6 +370,20 @@ export default function Booking() {
    async function refetch() {
       setRefreshToken((current) => current + 1);
    }
+
+   // FIX (Bug 3): the Refresh button clears old alerts; actions keep theirs
+   function handleManualRefresh() {
+      setMessage(null);
+      refetch();
+   }
+
+   // FIX (Bug 3): hide the success alert by itself after 5 seconds
+   useEffect(() => {
+      if (!message) return;
+
+      const timer = window.setTimeout(() => setMessage(null), 5000);
+      return () => window.clearTimeout(timer);
+   }, [message]);
 
    function handleSort(key: SortKey) {
       setSortConfig((current) => {
@@ -512,7 +527,7 @@ export default function Booking() {
                <Button
                   variant="outline"
                   className="rounded-full border-slate-200 bg-white"
-                  onClick={refetch}
+                  onClick={handleManualRefresh}
                   disabled={isLoading || isRefreshing}
                >
                   {isRefreshing ? (
