@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { GetPackageDto } from "@/types/packages/GetPackageDto";
 import type { CreatePackageDto } from "@/types/packages/CreatePackageDto";
 import type { UpdatePackageDto } from "@/types/packages/UpdatePackageDto";
+import type { DeletePackageResultDto } from "@/types/packages/DeletePackageResultDto";
 import {
    getAllPackages,
    createPackage,
@@ -16,7 +17,7 @@ type UsePackagesResult = {
    refetch: () => Promise<void>;
    addPackage: (dto: CreatePackageDto) => Promise<GetPackageDto>;
    editPackage: (id: number, dto: UpdatePackageDto) => Promise<GetPackageDto>;
-   removePackage: (id: number) => Promise<void>;
+   removePackage: (id: number) => Promise<DeletePackageResultDto>;
 };
 
 export function usePackages(): UsePackagesResult {
@@ -57,8 +58,18 @@ export function usePackages(): UsePackagesResult {
    );
 
    const removePackage = useCallback(async (id: number) => {
-      await deletePackage(id);
-      setPackages((prev) => prev.filter((p) => p.id !== id));
+      const result = await deletePackage(id);
+
+      // FIX (Bug 4): an archived package stays in the list, marked Unavailable
+      if (result.archived) {
+         setPackages((prev) =>
+            prev.map((p) => (p.id === id ? { ...p, isAvailable: false } : p)),
+         );
+      } else {
+         setPackages((prev) => prev.filter((p) => p.id !== id));
+      }
+
+      return result;
    }, []);
 
    return {

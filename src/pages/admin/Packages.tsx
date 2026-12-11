@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, Plus } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -30,6 +30,8 @@ export default function ManagePackages() {
    const [deleteTarget, setDeleteTarget] = useState<GetPackageDto | null>(null)
    const [isDeleting, setIsDeleting] = useState(false)
    const [deleteError, setDeleteError] = useState<string | null>(null)
+   // FIX (Bug 4): tells the admin whether the package was deleted or archived
+   const [deleteNotice, setDeleteNotice] = useState<{ archived: boolean; text: string } | null>(null)
 
    const openCreateForm = () => {
       setFormMode('create')
@@ -55,8 +57,10 @@ export default function ManagePackages() {
       if (!deleteTarget) return
       setIsDeleting(true)
       setDeleteError(null)
+      setDeleteNotice(null)
       try {
-         await removePackage(deleteTarget.id)
+         const result = await removePackage(deleteTarget.id)
+         setDeleteNotice({ archived: result.archived, text: result.message })
          setDeleteTarget(null)
       } catch {
          setDeleteError('Failed to delete this package. Please try again.')
@@ -82,6 +86,29 @@ export default function ManagePackages() {
             <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
                <AlertCircle className="h-4 w-4" />
                {error}
+            </div>
+         )}
+
+         {deleteNotice && (
+            <div
+               className={`mb-4 flex items-start gap-2 rounded-lg border p-3 text-sm ${deleteNotice.archived
+                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  }`}
+            >
+               {deleteNotice.archived ? (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+               ) : (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+               )}
+               <span className="flex-1">{deleteNotice.text}</span>
+               <button
+                  type="button"
+                  onClick={() => setDeleteNotice(null)}
+                  className="text-xs font-semibold opacity-70 hover:opacity-100"
+               >
+                  Dismiss
+               </button>
             </div>
          )}
 
@@ -120,7 +147,9 @@ export default function ManagePackages() {
                <AlertDialogHeader>
                   <AlertDialogTitle>Delete "{deleteTarget?.type}"?</AlertDialogTitle>
                   <AlertDialogDescription>
-                     This will permanently remove this package. This action cannot be undone.
+                     If any booking uses this package, it will be marked as Unavailable instead
+                     (hidden from customers) so past bookings and sales stay correct. Otherwise it
+                     will be permanently removed.
                   </AlertDialogDescription>
                </AlertDialogHeader>
                {deleteError && <p className="text-sm text-red-500">{deleteError}</p>}

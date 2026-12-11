@@ -3,6 +3,7 @@ import type { GetPackageDto } from "@/types/packages/GetPackageDto";
 import type { CreatePackageDto } from "@/types/packages/CreatePackageDto";
 import type { UpdatePackageDto } from "@/types/packages/UpdatePackageDto";
 import type { UpdatePackageAvailabilityDto } from "@/types/packages/UpdatePackageAvailabilityDto";
+import type { DeletePackageResultDto } from "@/types/packages/DeletePackageResultDto";
 
 export async function getAllPackages(): Promise<GetPackageDto[]> {
    const response = await api.get<GetPackageDto[]>("/packages");
@@ -40,6 +41,8 @@ export async function updatePackageAvailability(
    return response.data;
 }
 
-export async function deletePackage(id: number): Promise<void> {
-   await api.delete(`/packages/delete/${id}`);
+// FIX (Bug 4): returns whether the package was deleted or archived
+export async function deletePackage(id: number): Promise<DeletePackageResultDto> {
+   const response = await api.delete<DeletePackageResultDto>(`/packages/delete/${id}`);
+   return response.data;
 }
