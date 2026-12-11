@@ -10,10 +10,12 @@ import {
    Pencil,
    Phone,
    RefreshCw,
+   Search,
    Trash2,
    X,
 } from "lucide-react";
 import AdminLayout from "@/layout/AdminLayout"
+import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -53,6 +55,46 @@ import { formatCurrency, formatShortDate } from "@/lib/salesFormatters"
 import { getStatusMeta, normalizeStatus } from "@/lib/bookingStatus"
 
 const ITEMS_PER_PAGE = 8;
+
+// FEATURE 2: status tabs for the bookings table
+type StatusFilter = "all" | "pending" | "confirmed" | "rejected";
+
+const STATUS_FILTERS: Array<{ value: StatusFilter; label: string }> = [
+   { value: "all", label: "All" },
+   { value: "pending", label: "Pending" },
+   { value: "confirmed", label: "Confirmed" },
+   { value: "rejected", label: "Rejected" },
+];
+
+// FEATURE 2: true when a booking matches the search box and the status tab
+function matchesFilters(
+   appointment: GetAppointmentResponseDto,
+   searchTerm: string,
+   statusFilter: StatusFilter,
+): boolean {
+   if (statusFilter !== "all") {
+      const status = normalizeStatus(appointment.status);
+      const matchesStatus =
+         statusFilter === "rejected"
+            ? status === "rejected" || status === "cancelled"
+            : status === statusFilter;
+      if (!matchesStatus) return false;
+   }
+
+   const query = searchTerm.trim().toLowerCase();
+   if (!query) return true;
+
+   // Phone numbers match without spaces or dashes (e.g. "0917 123" finds 09171234567)
+   const queryDigits = query.replace(/\D/g, "");
+   const phoneDigits = (appointment.contactNumber ?? "").replace(/\D/g, "");
+
+   return (
+      (appointment.fullName ?? "").toLowerCase().includes(query) ||
+      (appointment.email ?? "").toLowerCase().includes(query) ||
+      (queryDigits.length > 0 && phoneDigits.includes(queryDigits)) ||
+      String(appointment.id) === query.replace(/^#/, "")
+   );
+}
 
 type ActionMessage =
    | {
@@ -277,6 +319,9 @@ export default function Booking() {
    const [refreshToken, setRefreshToken] = useState(0);
    const [currentPage, setCurrentPage] = useState(1);
    const [sortConfig, setSortConfig] = useState<SortConfig>(null);
+   // FEATURE 2: search box and status tab
+   const [searchTerm, setSearchTerm] = useState("");
+   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
    const [busyAppointmentId, setBusyAppointmentId] = useState<number | null>(
       null,
    );
@@ -321,15 +366,42 @@ export default function Booking() {
       };
    }, [refreshToken]);
 
+   // FEATURE 2: apply the search box and status tab before sorting
+   const filteredAppointments = useMemo(
+      () =>
+         appointments.filter((appointment) =>
+            matchesFilters(appointment, searchTerm, statusFilter),
+         ),
+      [appointments, searchTerm, statusFilter],
+   );
+
+   const hasActiveFilters = searchTerm.trim() !== "" || statusFilter !== "all";
+
+   function handleSearchChange(value: string) {
+      setSearchTerm(value);
+      setCurrentPage(1);
+   }
+
+   function handleStatusFilterChange(value: StatusFilter) {
+      setStatusFilter(value);
+      setCurrentPage(1);
+   }
+
+   function handleClearFilters() {
+      setSearchTerm("");
+      setStatusFilter("all");
+      setCurrentPage(1);
+   }
+
    const sortedAppointments = useMemo(() => {
-      if (!sortConfig) return appointments;
+      if (!sortConfig) return filteredAppointments;
 
       const directionMultiplier = sortConfig.direction === "asc" ? 1 : -1;
 
-      return [...appointments].sort(
+      return [...filteredAppointments].sort(
          (a, b) => compareAppointments(a, b, sortConfig.key) * directionMultiplier,
       );
-   }, [appointments, sortConfig]);
+   }, [filteredAppointments, sortConfig]);
 
    const totalPages = Math.max(
       1,
@@ -603,6 +675,7 @@ export default function Booking() {
                         </h2>
                         <p className="mt-1 text-sm text-slate-500">
                            Showing {pageAppointments.length} of {sortedAppointments.length} records
+                           {hasActiveFilters && ` (filtered from ${appointments.length})`}
                         </p>
                      </div>
 
@@ -619,6 +692,51 @@ export default function Booking() {
                         )}
                      </div>
                   </div>
+
+                  {/* FEATURE 2: search box and status tabs */}
+                  <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                     <div className="relative w-full lg:max-w-sm">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <Input
+                           type="search"
+                           value={searchTerm}
+                           onChange={(event) => handleSearchChange(event.target.value)}
+                           placeholder="Search name, email, phone or ID..."
+                           className="pl-9"
+                           aria-label="Search bookings"
+                        />
+                     </div>
+
+                     <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter by status">
+                        {STATUS_FILTERS.map((filter) => {
+                           const isActive = statusFilter === filter.value;
+                           const count =
+                              filter.value === "all" ? counts.total : counts[filter.value];
+
+                           return (
+                              <button
+                                 key={filter.value}
+                                 type="button"
+                                 role="tab"
+                                 aria-selected={isActive}
+                                 onClick={() => handleStatusFilterChange(filter.value)}
+                                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition ${isActive
+                                    ? "border-[#1e2a44] bg-[#1e2a44] text-white"
+                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                    }`}
+                              >
+                                 {filter.label}
+                                 <span
+                                    className={`rounded-full px-1.5 text-xs ${isActive ? "bg-white/20" : "bg-slate-100 text-slate-500"
+                                       }`}
+                                 >
+                                    {count}
+                                 </span>
+                              </button>
+                           );
+                        })}
+                     </div>
+                  </div>
                </div>
 
                {isLoading ? (
@@ -626,8 +744,17 @@ export default function Booking() {
                      Loading bookings...
                   </div>
                ) : pageAppointments.length === 0 ? (
-                  <div className="flex h-64 items-center justify-center text-slate-500">
-                     No bookings found.
+                  <div className="flex h-64 flex-col items-center justify-center gap-3 text-slate-500">
+                     {hasActiveFilters ? (
+                        <>
+                           <p>No bookings match your search or filter.</p>
+                           <Button variant="outline" size="sm" onClick={handleClearFilters}>
+                              Clear filters
+                           </Button>
+                        </>
+                     ) : (
+                        <p>No bookings found.</p>
+                     )}
                   </div>
                ) : (
                   <div className="overflow-x-auto">
