@@ -51,11 +51,11 @@ export default function HomePage() {
                   Pixel House - Self Shoot Studio
                </div>
 
-               <h1 className="text-[2rem] leading-tight font-black tracking-tight text-[#1f3a60] sm:text-5xl">
+               <h1 className="text-[29px] leading-tight font-black tracking-tight text-[#1f3a60] sm:text-5xl">
                   Capture Your Best Moments
                </h1>
 
-               <p className="mt-4 max-w-xl text-[15px] leading-6 text-slate-500 sm:mt-5 sm:text-lg sm:leading-7">
+               <p className="mt-4 max-w-xl text-[13px] leading-6 text-slate-500 sm:mt-5 sm:text-lg sm:leading-7">
                   Professional photography services tailored for every occasion. Create timeless memories with our expert team.
                </p>
 
@@ -90,7 +90,7 @@ export default function HomePage() {
 
          <section id="packages" className="mx-auto max-w-7xl px-4 pb-16 pt-4 sm:px-6 lg:px-8">
             <div className="text-center">
-               <h2 className="text-[1.75rem] leading-tight font-black tracking-tight text-[#1f3a60] sm:text-4xl">
+               <h2 className="text-[25px] leading-tight font-black tracking-tight text-[#1f3a60] sm:text-4xl">
                   Choose Your Session
                </h2>
                <p className="mt-3 text-sm text-slate-500 sm:text-base">

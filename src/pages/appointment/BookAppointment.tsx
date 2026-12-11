@@ -670,7 +670,7 @@ export default function BookAppointment() {
                                  role="combobox"
                                  aria-expanded={packageOpen}
                                  className={cn(
-                                    'flex h-12 w-full items-center justify-between rounded-xl border px-4 text-[15px] shadow-sm transition',
+                                    'flex h-12 w-full items-center justify-between rounded-xl border px-4 text-[13px] shadow-sm transition sm:text-[15px]',
                                     selectedPackages.length === 0
                                        ? 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
                                        : 'border-dashed border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100',

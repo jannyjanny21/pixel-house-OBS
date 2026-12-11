@@ -132,3 +132,32 @@
       @apply font-sans;
    }
 }
+
+/* ------------------------------------------------------------------
+   MOBILE TEXT SIZES (phones under 640px)
+   Tailwind v4 text-* classes read these variables, so this one block
+   makes text smaller on every page on phones. Tablet/desktop unchanged.
+   Body text -2px, headings -3px, the smallest size -1px (stays readable).
+   ------------------------------------------------------------------ */
+@media (max-width: 639px) {
+   :root {
+      --text-xs: 0.6875rem;   /* 12px -> 11px */
+      --text-sm: 0.75rem;     /* 14px -> 12px */
+      --text-base: 0.875rem;  /* 16px -> 14px */
+      --text-lg: 1rem;        /* 18px -> 16px */
+      --text-xl: 1.125rem;    /* 20px -> 18px */
+      --text-2xl: 1.3125rem;  /* 24px -> 21px */
+      --text-3xl: 1.6875rem;  /* 30px -> 27px */
+      --text-4xl: 2.0625rem;  /* 36px -> 33px */
+      --text-5xl: 2.8125rem;  /* 48px -> 45px */
+      --text-6xl: 3.5rem;     /* 60px -> 56px */
+   }
+
+   /* Keep typing fields at 16px: iPhones zoom the whole page in when a
+      field with smaller text is tapped, which feels broken */
+   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+   select,
+   textarea {
+      font-size: 16px;
+   }
+}
